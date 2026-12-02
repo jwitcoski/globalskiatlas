@@ -15,7 +15,18 @@ import urllib.request
 import boto3
 from pathlib import Path
 
-STATUS = Path("/home/lola/globalskiatlas/output/resort-jobs/status.json")
+STATUS_CANDIDATES = [
+    Path("/mnt/ski-output/resort-jobs/status.json"),
+    Path("/mnt/ski-data/output/resort-jobs/status.json"),
+    Path("/home/lola/globalskiatlas/output/resort-jobs/status.json"),
+]
+
+
+def status_path() -> Path:
+    for path in STATUS_CANDIDATES:
+        if path.is_file():
+            return path
+    return STATUS_CANDIDATES[0]
 CACHE = Path("/home/lola/homeserver/ski/resort-names.json")
 CATALOG_PY = r"""
 import json, sys
@@ -107,9 +118,10 @@ def annotate(status, names):
 
 
 def main():
-    if not STATUS.is_file():
-        raise SystemExit("missing %s" % STATUS)
-    status = json.loads(STATUS.read_text(encoding="utf-8"))
+    status_file = status_path()
+    if not status_file.is_file():
+        raise SystemExit("missing %s" % status_file)
+    status = json.loads(status_file.read_text(encoding="utf-8"))
     names = load_cache()
     needed = []
     for key in ("running", "recent"):

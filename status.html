@@ -257,7 +257,7 @@
         <button type="button" data-panel="fail" aria-expanded="false">Failures</button>
         <button type="button" data-panel="osm" aria-expanded="false">OSM sources</button>
         <button type="button" data-panel="flow" aria-expanded="false">Job steps</button>
-        <button type="button" data-panel="ai" aria-expanded="false">AI logs</button>
+        <button type="button" data-panel="ai" aria-expanded="false">Worker logs</button>
         <button type="button" data-panel="regions" aria-expanded="false">Regions</button>
         <button type="button" data-panel="def" aria-expanded="false">Definitions</button>
       </div>
@@ -331,11 +331,12 @@
    *   counts: { succeeded, failed, running, queued },
    *   osm_sources?: { [label]: { succeeded, failed, running, queued } },
    *   running: Job[], recent: Job[],   // recent is a ~20 row window
-   *   workers?: Worker[]               // optional; synthesized if missing
+   *   workers?: Worker[]               // GIS boxes when present; else synthesized
    * }
    * Job: { jobId, status, message, winter_sports_id, region, osm_source|source, updated, name }
    * Worker: {
-   *   id: "sweep"|"ai_home"|"ai_3070", name, kind: "sweep"|"ai",
+   *   id: "gis_9010"|"gis_3070"|"gis_home"|"sweep"|"ai_home"|"ai_3070",
+   *   name, kind: "gis"|"sweep"|"ai",
    *   state: "running"|"idle"|"error", updated_at,
    *   region_label, region_index, region_total, next_region_label?,
    *   geo?: { lat, lon, precision: "country"|"state"|"region"|"point" },
@@ -373,7 +374,11 @@
     'europe/norway': [64.5, 16.0, 'country'],
     'europe/sweden': [62.7, 16.7, 'country'],
     'asia/japan': [36.2, 138.3, 'country'],
-    'oceania/new-zealand': [-41.5, 172.8, 'country']
+    'oceania/new-zealand': [-41.5, 172.8, 'country'],
+    'north-america/greenland': [72.0, -40.0, 'country'],
+    'north-america/mexico': [23.6, -102.5, 'country'],
+    'north-america/canada/alberta': [55.0, -115.0, 'state'],
+    'north-america/us/pennsylvania': [40.9, -77.8, 'state']
   };
 
   var wikiById = {}, wikiByName = {};
@@ -382,7 +387,7 @@
   var basemap = null;
   var mapMarkers = [];
   var logStick = {};
-  var jsonFmt = { sweep: true, ai_home: true, ai_3070: true };
+  var jsonFmt = { gis_9010: true, gis_3070: true, gis_home: true, sweep: true, ai_home: true, ai_3070: true };
 
   function dash(v) { return v == null || v === '' ? '—' : String(v); }
   function num(v) { var n = Number(v); return isFinite(n) ? n : 0; }
@@ -668,7 +673,8 @@
           region_index: num(w.region_index), region_total: num(w.region_total),
           next_region_label: w.next_region_label || '',
           nextSlug: w.nextSlug || w.next_region_label || '',
-          geo: geo, counts: w.counts || {}, current_item: w.current_item || '',
+          geo: geo, counts: w.counts || {},           current_item: w.current_item || '',
+          phase: w.phase || '',
           log_tail: Array.isArray(w.log_tail) ? w.log_tail : [],
           raw: w
         };
@@ -742,9 +748,9 @@
       recent.push({ jobId: 'sweep-f' + i, status: 'failed', message: dns, winter_sports_id: String(100 + i), region: 'europe/france/rhone-alpes', osm_source: 'MapLark', updated: t('13:' + String(50 + i) + ':00'), name: 'DNS ' + i });
     }
     var workers = [
-      { id: 'sweep', name: 'World sweep', kind: 'sweep', state: 'running', updated_at: t('14:15:10'), region_label: 'Europe, France, Rhone Alpes', region_index: 121, region_total: 373, next_region_label: 'Europe, Georgia', geo: { lat: 45.6, lon: 5.6, precision: 'region' }, counts: { succeeded: 708, failed: 4624, running: 1, waiting: 0 }, current_item: 'Les Karellis' },
-      { id: 'ai_home', name: 'Homeserver', kind: 'ai', state: 'running', updated_at: t('14:16:01'), region_label: 'Colorado, United States of America', region_index: 1, region_total: 499, geo: { lat: 39.0, lon: -105.5, precision: 'state' }, counts: { complete: 4, insufficient_data: 10, skipped: 0, finished: 14 }, current_item: 'Powderhorn Ski Area, Colorado, United States of America', log_tail: [' sticky season: hit in 392s', ' sticky 17/20 review'] },
-      { id: 'ai_3070', name: '3070', kind: 'ai', state: 'running', updated_at: t('14:16:01'), region_label: 'New Hampshire, United States of America', region_index: 2, region_total: 499, geo: { lat: 43.7, lon: -71.6, precision: 'state' }, counts: { complete: 1, insufficient_data: 17, skipped: 0, finished: 18 }, current_item: 'Kanc Recreation Area, New Hampshire, United States of America', log_tail: [' sticky pass: hit in 79s'] }
+      { id: 'gis_9010', name: '9010', kind: 'gis', state: 'running', updated_at: t('14:15:10'), region_label: 'North America, Greenland', regionSlug: 'north-america/greenland', region_index: 1, region_total: 373, geo: { lat: 72.0, lon: -40.0, precision: 'country' }, counts: { succeeded: 1, failed: 0, running: 1, waiting: 270 }, current_item: 'cutting north-america/greenland', phase: 'cut', log_tail: ['cutting Greenland'] },
+      { id: 'gis_3070', name: '3070', kind: 'gis', state: 'running', updated_at: t('14:16:01'), region_label: 'Canada, Alberta', regionSlug: 'north-america/canada/alberta', region_index: 1, region_total: 373, geo: { lat: 55.0, lon: -115.0, precision: 'state' }, counts: { succeeded: 0, failed: 0, running: 1, waiting: 270 }, current_item: 'cutting north-america/canada/alberta', phase: 'cut', log_tail: ['cutting Alberta'] },
+      { id: 'gis_home', name: 'Homeserver', kind: 'gis', state: 'running', updated_at: t('14:16:01'), region_label: 'North America, Mexico', regionSlug: 'north-america/mexico', region_index: 1, region_total: 373, geo: { lat: 23.6, lon: -102.5, precision: 'country' }, counts: { succeeded: 0, failed: 0, running: 1, waiting: 270 }, current_item: 'cutting north-america/mexico', phase: 'cut', log_tail: ['cutting Mexico'] }
     ];
     return {
       resort: {
@@ -768,11 +774,16 @@
   function colorFor(w) {
     if (w.state === 'error') return 'var(--bad)';
     if (w.state === 'idle') return 'var(--wait)';
-    if (w.id === 'sweep') return 'var(--run)';
-    if (w.id === 'ai_home') return 'var(--ops-teal)';
+    if (w.id === 'gis_9010' || w.id === 'sweep') return 'var(--run)';
+    if (w.id === 'gis_home' || w.id === 'ai_home') return 'var(--ops-teal)';
     return 'var(--ops-gold)';
   }
-  function letterFor(w) { return w.id === 'sweep' ? 'S' : w.id === 'ai_3070' ? '3' : 'H'; }
+  function letterFor(w) {
+    if (w.id === 'gis_9010') return '9';
+    if (w.id === 'gis_3070' || w.id === 'ai_3070') return '3';
+    if (w.id === 'gis_home' || w.id === 'ai_home') return 'H';
+    return 'S';
+  }
   function osmRasterStyle() {
     return {
       version: 8,
@@ -1007,13 +1018,13 @@
       front.querySelector('.rg').textContent = (w.region_label || '—') + ' · ' + w.region_index + '/' + w.region_total;
       var pct = w.region_total ? Math.min(100, w.region_index / w.region_total * 100) : 0;
       front.querySelector('.prog i').style.width = pct + '%';
-      var parts = w.kind === 'sweep'
-        ? [{ l: 'succeeded', n: num(w.counts.succeeded), c: 'var(--ok)' }, { l: 'failed', n: num(w.counts.failed), c: 'var(--bad)' }, { l: 'running', n: num(w.counts.running), c: 'var(--run)' }, { l: 'waiting', n: num(w.counts.waiting), c: 'var(--wait)' }]
-        : [{ l: 'complete', n: num(w.counts.complete), c: 'var(--ok)' }, { l: 'insufficient', n: num(w.counts.insufficient_data), c: 'var(--warn)' }, { l: 'skipped', n: num(w.counts.skipped), c: 'var(--wait)' }];
+      var parts = (w.kind === 'ai')
+        ? [{ l: 'complete', n: num(w.counts.complete), c: 'var(--ok)' }, { l: 'insufficient', n: num(w.counts.insufficient_data), c: 'var(--warn)' }, { l: 'skipped', n: num(w.counts.skipped), c: 'var(--wait)' }]
+        : [{ l: 'succeeded', n: num(w.counts.succeeded), c: 'var(--ok)' }, { l: 'failed', n: num(w.counts.failed), c: 'var(--bad)' }, { l: 'running', n: num(w.counts.running), c: 'var(--run)' }, { l: 'waiting', n: num(w.counts.waiting), c: 'var(--wait)' }];
       stackBar(front.querySelector('.stack'), parts);
-      var extra = w.kind === 'sweep'
-        ? (function () { var d = num(w.counts.succeeded) + num(w.counts.failed); return d ? (num(w.counts.succeeded) / d * 100).toFixed(1) + '% success' : ''; }())
-        : (function () { var f = num(w.counts.finished) || (num(w.counts.complete) + num(w.counts.insufficient_data) + num(w.counts.skipped)); return f ? (num(w.counts.complete) / f * 100).toFixed(0) + '% yield' : ''; }());
+      var extra = w.kind === 'ai'
+        ? (function () { var f = num(w.counts.finished) || (num(w.counts.complete) + num(w.counts.insufficient_data) + num(w.counts.skipped)); return f ? (num(w.counts.complete) / f * 100).toFixed(0) + '% yield' : ''; }())
+        : (w.current_item || w.phase || '');
       front.querySelector('.sum').textContent = parts.map(function (p) { return p.l + ' ' + p.n; }).join(', ') + ' ' + extra;
       front.querySelector('.now').textContent = extra + (w.current_item ? ' · ' + w.current_item : '');
       var back = el.querySelector('.back');
@@ -1265,12 +1276,12 @@
     else if (id === 'osm') d.appendChild(osmPanel(view));
     else if (id === 'flow') {
       var ol = document.createElement('ol'); ol.className = 'flow';
-      ['Docker starts', 'Python takes next job', 'Pull OSM', 'Pull Mapzen Skadi', 'Write resort files', 'Publish status.json', 'CloudFront serves'].forEach(function (t, i) {
+      ['Claim a region on 9010', 'Cut that polygon from the shared planet', 'Run the 11-step pipeline', 'Write files to 9010 output', 'Discard the local cut', 'Heartbeat status.json', 'Cron copies status.json to the site'].forEach(function (t, i) {
         var li = document.createElement('li'); li.textContent = (i + 1) + '. ' + t; ol.appendChild(li);
       });
       d.appendChild(ol);
     } else if (id === 'ai') {
-      view.workers.filter(function (w) { return w.kind === 'ai'; }).forEach(function (w) {
+      view.workers.forEach(function (w) {
         var h = document.createElement('h3'); h.textContent = w.name; d.appendChild(h);
         var pre = document.createElement('pre'); pre.className = 'term';
         pre.textContent = (w.log_tail || []).join('\n') || '—';
@@ -1295,15 +1306,15 @@
       });
       d.appendChild(ul);
       var h2 = document.createElement('h3');
-      h2.textContent = 'AI writing';
+      h2.textContent = 'Boxes';
       d.appendChild(h2);
       var ap = document.createElement('p');
-      ap.textContent = 'Each box reports only the region it is on now. status.json does not list finished AI regions. Homeserver and 3070 split the 499-region queue even/odd, United States first.';
+      ap.textContent = '9010, 3070, and homeserver each claim a region, cut it from the planet on 9010, and write finished files back. Heartbeats land in one status.json.';
       d.appendChild(ap);
       var aul = document.createElement('ul');
-      (view.workers || []).filter(function (w) { return w.kind === 'ai'; }).forEach(function (w) {
+      (view.workers || []).forEach(function (w) {
         var li = document.createElement('li');
-        li.textContent = w.name + ': ' + (w.region_label || '—') + ' · ' + w.region_index + '/' + w.region_total;
+        li.textContent = w.name + ': ' + (w.region_label || '—') + ' · ' + (w.current_item || w.state);
         aul.appendChild(li);
       });
       d.appendChild(aul);
