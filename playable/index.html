@@ -241,6 +241,9 @@
           $("pick-stats").textContent = `${w.runs} runs \u00b7 ${w.lifts} lifts \u00b7 ${w.min.toLocaleString()}\u2013${w.max.toLocaleString()} m`;
           $("go-ride").href = `./play.html?world=${encodeURIComponent(w.id)}`;
           $("go-dio").href = `./diorama.html?world=${encodeURIComponent(w.id)}`;
+          if (typeof gtag === "function") {
+            gtag("event", "playable_pick", { world_id: w.id, resort_name: w.name || w.id, pick_action: "select" });
+          }
           const wikiHref = wikiHrefFor(w, wikiByName);
           const goWiki = $("go-wiki");
           goWiki.href = wikiHref || "/wiki/browse.html";

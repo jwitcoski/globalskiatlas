@@ -8,12 +8,16 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){ dataLayer.push(arguments); }
       gtag('js', new Date());
-      gtag('config', 'G-KJGNL3KJL0');
+      var world = new URLSearchParams(location.search).get("world") || "";
+      gtag('config', 'G-KJGNL3KJL0', {
+        page_title: world ? ("Ride · " + world.replace(/_/g, " ")) : "Ski game"
+      });
+      if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "ride" });
     </script>
     <script>
       document.addEventListener("click", function (e) {
         if (!e.target.closest("#begin")) return;
-        gtag("event", "playable_start", { world: new URLSearchParams(location.search).get("world") || "" });
+        gtag("event", "playable_start", { world_id: new URLSearchParams(location.search).get("world") || "" });
       });
     </script>
     <!-- Travelpayouts affiliate -->

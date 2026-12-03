@@ -8,7 +8,11 @@
       window.dataLayer = window.dataLayer || [];
       function gtag(){ dataLayer.push(arguments); }
       gtag('js', new Date());
-      gtag('config', 'G-KJGNL3KJL0');
+      var world = new URLSearchParams(location.search).get("world") || "";
+      gtag('config', 'G-KJGNL3KJL0', {
+        page_title: world ? ("Diorama · " + world.replace(/_/g, " ")) : "Ski diorama"
+      });
+      if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "diorama" });
     </script>
     <!-- Travelpayouts affiliate -->
     <script data-cmp-ab="2">
