@@ -475,8 +475,10 @@
     }));
   }
   var sweepRegions = [];
+  var regionPolys = null;
   var showDone = true;
   var sweepClickBound = false;
+  var polyBySlug = {};
   function mapPool(items, limit, fn) {
     var i = 0;
     var n = Math.min(limit, Math.max(1, items.length));
@@ -496,64 +498,216 @@
     if (Array.isArray(g)) return { lat: g[0], lon: g[1] };
     return null;
   }
+  function indexPolys(fc) {
+    polyBySlug = {};
+    ((fc && fc.features) || []).forEach(function (f) {
+      if (f && f.properties && f.properties.slug) polyBySlug[f.properties.slug] = f;
+    });
+  }
+  function featureForSlug(slug) {
+    if (polyBySlug[slug]) return polyBySlug[slug];
+    var parts = String(slug || '').split('/');
+    while (parts.length > 1) {
+      parts.pop();
+      var hit = polyBySlug[parts.join('/')];
+      if (hit) return hit;
+    }
+    return null;
+  }
+  function workerColorHex(id) {
+    if (id === 'gis_9010' || id === 'sweep') return '#1a4d8c';
+    if (id === 'gis_home' || id === 'ai_home') return '#0f766e';
+    return '#c4a35a';
+  }
+  function ensureRegionLayers() {
+    if (!basemap || !basemap.getSource) return;
+    if (!basemap.getSource('regions')) {
+      basemap.addSource('regions', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    }
+    if (!basemap.getLayer('regions-fill')) {
+      basemap.addLayer({
+        id: 'regions-fill', type: 'fill', source: 'regions',
+        paint: {
+          'fill-color': ['coalesce', ['get', 'fill'], '#1a4d8c'],
+          'fill-opacity': ['coalesce', ['get', 'opacity'], 0.35]
+        }
+      });
+    }
+    if (!basemap.getLayer('regions-line')) {
+      basemap.addLayer({
+        id: 'regions-line', type: 'line', source: 'regions',
+        paint: {
+          'line-color': ['coalesce', ['get', 'stroke'], '#14202b'],
+          'line-width': ['coalesce', ['get', 'lineWidth'], 1],
+          'line-opacity': 0.9
+        }
+      });
+    }
+    if (basemap.__regionClicks) return;
+    basemap.__regionClicks = true;
+    basemap.on('click', 'regions-fill', function (e) {
+      var f = e.features && e.features[0];
+      if (!f) return;
+      var slug = f.properties && f.properties.slug;
+      var props = f.properties || {};
+      var w = view && (view.workers || []).find(function (x) { return x.regionSlug === slug; });
+      var html = document.createElement('div');
+      html.className = 'wk-pop';
+      var t = document.createElement('p'); t.className = 't';
+      t.textContent = w ? w.name : (props.title || regionLabel(slug));
+      html.appendChild(t);
+      String(props.detail || regionLabel(slug)).split('\n').forEach(function (line) {
+        if (!line) return;
+        var p = document.createElement('p');
+        p.textContent = line;
+        html.appendChild(p);
+      });
+      new maptilersdk.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(html).addTo(basemap);
+      if (w) setCap(w);
+    });
+    basemap.on('mouseenter', 'regions-fill', function () { basemap.getCanvas().style.cursor = 'pointer'; });
+    basemap.on('mouseleave', 'regions-fill', function () { basemap.getCanvas().style.cursor = ''; });
+  }
+  function centroidOfFeature(f) {
+    if (!f) return null;
+    if (f.properties && f.properties.cx != null && f.properties.cy != null) {
+      return { lon: Number(f.properties.cx), lat: Number(f.properties.cy) };
+    }
+    var g = f.geometry, ring = null;
+    if (g && g.type === 'Polygon') ring = g.coordinates[0];
+    else if (g && g.type === 'MultiPolygon') ring = g.coordinates[0] && g.coordinates[0][0];
+    if (!ring || !ring.length) return null;
+    var x = 0, y = 0, n = Math.max(1, ring.length - 1);
+    for (var i = 0; i < n; i++) { x += ring[i][0]; y += ring[i][1]; }
+    return { lon: x / n, lat: y / n };
+  }
+  function formatSpan(seconds) {
+    var s = Math.max(0, Math.round(Number(seconds) || 0));
+    if (!s) return '';
+    if (s < 90) return s + ' sec';
+    var m = Math.round(s / 60);
+    if (m < 90) return m + ' min';
+    var h = Math.floor(m / 60);
+    return h + ' h ' + (m % 60) + ' min';
+  }
+  function finishedDetail(slug, stats) {
+    var s = stats && stats[slug];
+    var lines = [];
+    if (!s) return lines;
+    lines.push(num(s.kept) + ' resorts kept');
+    lines.push(num(s.found) + ' winter-sports areas in the extract');
+    if (num(s.dropped)) lines.push(num(s.dropped) + ' not in the analyzed table');
+    var bits = [];
+    if (s.lifts != null) bits.push(num(s.lifts) + ' lifts');
+    if (s.pistes != null) bits.push(num(s.pistes) + ' pistes');
+    if (bits.length) lines.push(bits.join(' · '));
+    var span = formatSpan(s.seconds);
+    if (span) lines.push('Write span ' + span);
+    return lines;
+  }
   function plotSweepDone(model) {
     if (!basemap || !basemap.getSource) return Promise.resolve();
-    var idx = Math.max(0, num(model.regionIndex) - 1);
-    var done = (sweepRegions || []).slice(0, idx);
-    if (!showDone || !done.length) {
-      if (basemap.getLayer && basemap.getLayer('sweep-done')) {
-        basemap.setLayoutProperty('sweep-done', 'visibility', 'none');
-      }
+    try {
+      ensureRegionLayers();
+    } catch (e) {
+      if ((model.__plotTries || 0) > 8) return Promise.resolve();
+      model.__plotTries = (model.__plotTries || 0) + 1;
+      setTimeout(function () { plotSweepDone(model); }, 700);
       return Promise.resolve();
     }
-    return mapPool(done, 4, geocodeRegion).then(function () {
-      var feats = [];
-      done.forEach(function (slug) {
-        var g = pointOf(slug);
-        if (!g) return;
-        feats.push({
-          type: 'Feature',
-          properties: { slug: slug, label: regionLabel(slug) },
-          geometry: { type: 'Point', coordinates: [g.lon, g.lat] }
+    if (!basemap.getSource('regions')) {
+      if ((model.__plotTries || 0) > 8) return Promise.resolve();
+      model.__plotTries = (model.__plotTries || 0) + 1;
+      setTimeout(function () { plotSweepDone(model); }, 700);
+      return Promise.resolve();
+    }
+    var listed = (model.doneRegions && model.doneRegions.length)
+      ? model.doneRegions
+      : (model.recent || []).map(function (j) { return j.region; }).filter(Boolean);
+    if (listed.length && !Object.keys(polyBySlug).length) return Promise.resolve();
+    var done = listed;
+    var active = {};
+    (model.workers || []).forEach(function (w) {
+      if (w.regionSlug) active[w.regionSlug] = w;
+    });
+    var feats = [];
+    var doneSet = {};
+    done.forEach(function (slug) { doneSet[slug] = true; });
+    var stats = model.regionStats || {};
+    var universe = {};
+    (sweepRegions || []).forEach(function (slug) { universe[slug] = true; });
+    Object.keys(doneSet).forEach(function (slug) { universe[slug] = true; });
+    Object.keys(active).forEach(function (slug) { universe[slug] = true; });
+    function pushFeat(src, props) {
+      feats.push({ type: 'Feature', properties: props, geometry: src.geometry });
+    }
+    var shared = {};
+    Object.keys(universe).forEach(function (slug) {
+      if (polyBySlug[slug]) return;
+      var src = featureForSlug(slug);
+      var key = src && src.properties && src.properties.slug;
+      if (!key || key === slug) return;
+      if (!shared[key]) shared[key] = { src: src, slugs: [] };
+      shared[key].slugs.push(slug);
+    });
+    Object.keys(polyBySlug).forEach(function (slug) {
+      if (shared[slug]) return;
+      if (!universe[slug] && slug.indexOf('/') !== -1) return;
+      var src = polyBySlug[slug];
+      if (active[slug]) return;
+      if (doneSet[slug]) {
+        if (!showDone) return;
+        pushFeat(src, {
+          slug: slug, fill: '#1a4d8c', opacity: 0.32, stroke: '#1a4d8c', lineWidth: 1.25,
+          title: 'Finished', detail: finishedDetail(slug, stats).join('\n')
         });
+        return;
+      }
+      pushFeat(src, {
+        slug: slug, fill: '#14202b', opacity: 0.04, stroke: '#14202b', lineWidth: 0.8,
+        title: 'Not started', detail: regionLabel(slug)
       });
-      var data = { type: 'FeatureCollection', features: feats };
-      if (basemap.getSource('sweep-done')) {
-        basemap.getSource('sweep-done').setData(data);
-      } else {
-        basemap.addSource('sweep-done', { type: 'geojson', data: data });
-        basemap.addLayer({
-          id: 'sweep-done',
-          type: 'circle',
-          source: 'sweep-done',
-          paint: {
-            'circle-radius': 4,
-            'circle-color': '#1a4d8c',
-            'circle-opacity': 0.7,
-            'circle-stroke-width': 1,
-            'circle-stroke-color': '#ffffff'
-          }
+    });
+    Object.keys(shared).forEach(function (key) {
+      var group = shared[key];
+      var slugs = group.slugs;
+      var running = slugs.filter(function (slug) { return active[slug]; });
+      var nDone = slugs.filter(function (slug) { return doneSet[slug]; }).length;
+      var summary = regionLabel(key) + '\n' + nDone + ' of ' + slugs.length + ' subregions finished';
+      if (running.length) {
+        var w = active[running[0]];
+        var col = workerColorHex(w.id);
+        pushFeat(group.src, {
+          slug: running[0], fill: col, opacity: 0.5, stroke: col, lineWidth: 2,
+          title: w.name, detail: summary
         });
+        return;
       }
-      if (basemap.getLayer('sweep-done')) {
-        basemap.setLayoutProperty('sweep-done', 'visibility', 'visible');
-      }
-      if (!sweepClickBound) {
-        sweepClickBound = true;
-        basemap.on('click', 'sweep-done', function (e) {
-          var f = e.features && e.features[0];
-          if (!f) return;
-          var html = document.createElement('div');
-          html.className = 'wk-pop';
-          var t = document.createElement('p'); t.className = 't'; t.textContent = 'Map files updated';
-          var p = document.createElement('p'); p.textContent = (f.properties && f.properties.label) || '';
-          html.appendChild(t); html.appendChild(p);
-          new maptilersdk.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(html).addTo(basemap);
+      if (nDone === slugs.length && showDone) {
+        pushFeat(group.src, {
+          slug: key, fill: '#1a4d8c', opacity: 0.32, stroke: '#1a4d8c', lineWidth: 1.25,
+          title: 'Finished', detail: summary
         });
-        basemap.on('mouseenter', 'sweep-done', function () { basemap.getCanvas().style.cursor = 'pointer'; });
-        basemap.on('mouseleave', 'sweep-done', function () { basemap.getCanvas().style.cursor = ''; });
+        return;
       }
-    }).catch(function () {});
+      pushFeat(group.src, {
+        slug: key, fill: '#14202b', opacity: 0.04, stroke: '#14202b', lineWidth: 1.1,
+        title: 'Not started', detail: summary
+      });
+    });
+    Object.keys(active).forEach(function (slug) {
+      if (!polyBySlug[slug]) return;
+      var w = active[slug];
+      var src = polyBySlug[slug];
+      var col = workerColorHex(w.id);
+      pushFeat(src, { slug: slug, fill: col, opacity: 0.5, stroke: col, lineWidth: 2 });
+    });
+    var data = { type: 'FeatureCollection', features: feats };
+    if (basemap.getSource('regions')) basemap.getSource('regions').setData(data);
+    if (basemap.getLayer('sweep-done')) {
+      basemap.setLayoutProperty('sweep-done', 'visibility', 'none');
+    }
+    return Promise.resolve();
   }
   function rememberWiki(name, pageId) {
     var key = foldName(name);
@@ -731,7 +885,9 @@
       recent: recent,
       osmSources: r.osm_sources && typeof r.osm_sources === 'object' ? r.osm_sources : null,
       workers: workers,
-      aiBoxes: aiBoxes
+      aiBoxes: aiBoxes,
+      doneRegions: Array.isArray(r.doneRegions) ? r.doneRegions : [],
+      regionStats: (r.regionStats && typeof r.regionStats === 'object') ? r.regionStats : {}
     };
   }
 
@@ -895,7 +1051,8 @@
       try { basemap.removeSource('next-line'); } catch (e) {}
     }
     model.workers.forEach(function (w) {
-      w.geo = w.geo || geoLookup(w.region_label);
+      var feat = featureForSlug(w.regionSlug);
+      w.geo = centroidOfFeature(feat) || w.geo || geoLookup(w.region_label);
       if (!w.geo) {
         var chip = document.createElement('span');
         chip.className = 'badge waiting';
@@ -1423,10 +1580,17 @@
     if (basemap && key) {
       try { basemap.setStyle(maptilersdk.MapStyle.WINTER || winterRasterStyle(key)); } catch (e) {}
     }
-    if (view) renderMap(view);
+    if (view) {
+      if (basemap && basemap.once) basemap.once('idle', function () { renderMap(view); });
+      else renderMap(view);
+    }
   });
   fetch('data/pipeline-sweep-regions.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
     sweepRegions = (d && d.regions) || [];
+    if (view) renderMap(view);
+  }).catch(function () {});
+  fetch('data/pipeline-regions.geojson').then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
+    if (d) { regionPolys = d; indexPolys(d); }
     if (view) renderMap(view);
   }).catch(function () {});
   loadAll();

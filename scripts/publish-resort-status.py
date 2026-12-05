@@ -104,6 +104,76 @@ def osm_name(wid):
     return ""
 
 
+STATS_PY = r"""
+import json
+from pathlib import Path
+import pyarrow.parquet as pq
+
+def rows(path):
+    if not path.is_file():
+        return 0
+    return int(pq.ParquetFile(path).metadata.num_rows)
+
+root = Path("/data")
+out = {}
+for parquet in root.rglob("ski_areas.parquet"):
+    if any(part in ("resort-jobs", "cache", "export-ready") for part in parquet.parts):
+        continue
+    folder = parquet.parent
+    region = folder.relative_to(root).as_posix()
+    found = rows(parquet)
+    kept = rows(folder / "ski_areas_analyzed.parquet")
+    stamps = []
+    for path in folder.iterdir():
+        if path.is_file() and path.suffix in (".parquet", ".csv", ".geojson"):
+            stamps.append(path.stat().st_mtime)
+    span = int(max(stamps) - min(stamps)) if len(stamps) >= 2 else 0
+    out[region] = {
+        "found": found,
+        "kept": kept,
+        "dropped": max(0, found - kept),
+        "lifts": rows(folder / "lifts.parquet"),
+        "pistes": rows(folder / "pistes.parquet"),
+        "seconds": span,
+    }
+json.dump(out, __import__("sys").stdout)
+"""
+STATS_CACHE = Path("/home/lola/homeserver/ski/region-stats-cache.json")
+
+
+def region_stats(done):
+    """Row counts and output-file span for finished regions. Cached until the set changes."""
+    signature = ",".join(done)
+    if STATS_CACHE.is_file():
+        try:
+            cached = json.loads(STATS_CACHE.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            cached = {}
+        if cached.get("signature") == signature and isinstance(cached.get("stats"), dict):
+            return cached["stats"]
+    try:
+        proc = subprocess.run(
+            ["docker", "exec", "-i", "region-worker", "python", "-"],
+            input=STATS_PY.encode(),
+            capture_output=True,
+            timeout=180,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return {}
+    if proc.returncode != 0:
+        return {}
+    try:
+        stats = json.loads(proc.stdout.decode() or "{}")
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(stats, dict):
+        return {}
+    STATS_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    STATS_CACHE.write_text(json.dumps({"signature": signature, "stats": stats}), encoding="utf-8")
+    return stats
+
+
 def annotate(status, names):
     for key in ("running", "recent"):
         for row in status.get(key) or []:
@@ -146,6 +216,16 @@ def main():
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         CACHE.write_text(json.dumps(names, indent=2), encoding="utf-8")
     annotate(status, names)
+    output_root = status_file.parent.parent
+    done = []
+    for parquet in output_root.rglob("ski_areas.parquet"):
+        done.append(parquet.relative_to(output_root).parent.as_posix().replace("\\", "/"))
+    if done:
+        status["doneRegions"] = sorted(done)
+        status["regionIndex"] = len(done)
+        counts = status.setdefault("counts", {})
+        counts["succeeded"] = len(done)
+        status["regionStats"] = region_stats(status["doneRegions"])
     boto3.client("s3", region_name="us-east-1").put_object(
         Bucket="globalskiatlas.com",
         Key="resort-jobs/status.json",
