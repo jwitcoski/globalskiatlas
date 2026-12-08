@@ -21,6 +21,18 @@ function handler(event) {
     '/roadtripskimap.html': '/TripPlannerMap.html'
   };
 
+  // 0. Old wiki shell → static resort URL. Keep ?edit=1 on the shell.
+  if (uri === '/wiki/resort.html' && qs.page && qs.page.value && !qs.edit) {
+    var slug = qs.page.value;
+    if (/^[a-zA-Z0-9._~-]+$/.test(slug)) {
+      return {
+        statusCode: 301,
+        statusDescription: 'Moved Permanently',
+        headers: { location: { value: 'https://' + canonicalHost + '/wiki/r/' + slug + '/' } }
+      };
+    }
+  }
+
   function queryString() {
     var parts = [];
     for (var key in qs) {

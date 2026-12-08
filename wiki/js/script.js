@@ -566,6 +566,7 @@ function setResortStaticMaps(pageId) {
 }
 
 var YWIKI_PATH = (function () {
+  if (window.YWIKI_STATIC && window.YWIKI_PAGE_ID) return window.YWIKI_PAGE_ID;
   var p = new URLSearchParams(window.location.search).get('page') || '';
   if (!p) { window.location.replace('/wiki/browse.html'); }
   return p;

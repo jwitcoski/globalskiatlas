@@ -17,6 +17,10 @@ Thumbs.db
 *.swp
 *.swo
 
+# Generated wiki HTML (rebuilt on deploy)
+wiki/r/
+sitemap-wiki.xml
+
 # Env and secrets
 .env
 .env.local

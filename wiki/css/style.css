@@ -541,6 +541,29 @@ body {
   margin-bottom: 0.75rem;
 }
 
+.resort-facts-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+}
+.resort-facts-table th,
+.resort-facts-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 0.4rem 0.6rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+.resort-facts-table th {
+  color: var(--resort-stats-label);
+  font-weight: 600;
+  width: 40%;
+}
+.resort-nearby ul,
+.resort-region-links {
+  padding-left: 1.2rem;
+}
+
 .resort-stats {
   display: flex;
   gap: 0.5rem;
