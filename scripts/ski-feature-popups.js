@@ -148,33 +148,6 @@ function buildMetaRows(meta, escapeHtml, extraRows = []) {
   ).join('');
 }
 
-function buildHoverHtml(meta, globalIndex, viewportIndex, escapeHtml) {
-  const title = meta.name || (meta.kind === 'lift' ? aerialwayLabel(meta.aerialway) : 'Unnamed trail');
-  const subtitle = meta.kind === 'lift'
-    ? aerialwayLabel(meta.aerialway)
-    : difficultyBadgeHtml(meta.difficulty, escapeHtml);
-
-  let html = `<div class="tt-name">${escapeHtml(title)}</div>`;
-  if (subtitle) html += `<div class="tt-hint">${subtitle}</div>`;
-
-  const len = formatLength(meta.lengthKm);
-  if (len) html += `<div class="tt-hint">${escapeHtml(len)}</div>`;
-
-  const w = formatWidthM(meta.widthM);
-  if (w) html += `<div class="tt-hint">${escapeHtml(w)} wide</div>`;
-
-  const scope = isGlobalStatsReady(globalIndex)
-    ? getDefaultFeatureScope(meta, globalIndex)
-    : 'worldwide';
-  const facts = buildComparisonFacts(meta, globalIndex, viewportIndex, escapeHtml, scope);
-  if (facts) {
-    html += facts.replace(/class="sf-fact/g, 'class="tt-hint sf-fact');
-  }
-
-  html += `<div class="tt-hint sf-click-hint">Click for details</div>`;
-  return html;
-}
-
 function buildPopupHtml(meta, globalIndex, viewportIndex, escapeHtml, extraRows = []) {
   const title = meta.name || (meta.kind === 'lift' ? aerialwayLabel(meta.aerialway) : 'Unnamed trail');
   const badge = meta.kind === 'lift'
@@ -304,16 +277,22 @@ export function initSkiFeaturePopups(map, options = {}) {
   let lastPopupMeta = null;
   let lastPopupLngLat = null;
 
+  let cachedViewport;
+  function viewportStats() {
+    if (cachedViewport !== undefined) return cachedViewport;
+    cachedViewport = buildViewportStatsIndex(map);
+    return cachedViewport;
+  }
+  map.on('moveend', () => { cachedViewport = undefined; });
+
   function refreshOpenPopup() {
     if (!lastPopupMeta || !lastPopupLngLat || !popup.isOpen()) return;
     const globalIndex = getSkiFeatureStatsIndex();
-    const viewportIndex = buildViewportStatsIndex(map);
     popup
       .setLngLat(lastPopupLngLat)
-      .setHTML(buildPopupHtml(lastPopupMeta, globalIndex, viewportIndex, escapeHtml));
+      .setHTML(buildPopupHtml(lastPopupMeta, globalIndex, viewportStats(), escapeHtml));
   }
 
-  ensureSkiFeatureStatsIndex(() => refreshOpenPopup());
   ensureSkiFeatureScopeSwitcher(escapeHtml);
 
   function showTip(point, html) {
@@ -333,12 +312,24 @@ export function initSkiFeaturePopups(map, options = {}) {
 
   function handleHover(kind, e) {
     if (!e.features?.length) return;
-    const feature = e.features[0];
-    let meta = analyzeFeature(kind, feature);
-    meta = enrichWidthFromOsmPolygons(map, meta, e.point);
-    const globalIndex = getSkiFeatureStatsIndex();
-    const viewportIndex = buildViewportStatsIndex(map);
-    showTip(e.point, buildHoverHtml(meta, globalIndex, viewportIndex, escapeHtml));
+    const meta = analyzeFeature(kind, e.features[0]);
+    const title = meta.name || (kind === 'lift' ? aerialwayLabel(meta.aerialway) : 'Unnamed trail');
+    const subtitle = kind === 'lift'
+      ? aerialwayLabel(meta.aerialway)
+      : difficultyBadgeHtml(meta.difficulty, escapeHtml);
+    let html = `<div class="tt-name">${escapeHtml(title)}</div>`;
+    if (subtitle) html += `<div class="tt-hint">${subtitle}</div>`;
+    showTip(e.point, html);
+  }
+
+  function resortDotAt(e) {
+    const id = SKI_PMTILES_LAYERS.analyzed;
+    if (!e?.point || !map.getLayer?.(id)) return false;
+    try {
+      return map.queryRenderedFeatures(e.point, { layers: [id] }).length > 0;
+    } catch (_) {
+      return false;
+    }
   }
 
   function isPopupUiEvent(e) {
@@ -348,12 +339,14 @@ export function initSkiFeaturePopups(map, options = {}) {
 
   function handleClick(kind, e) {
     if (isPopupUiEvent(e)) return;
+    if (resortDotAt(e)) return;
     if (!e.features?.length) return;
     const feature = e.features[0];
     let meta = analyzeFeature(kind, feature);
     meta = enrichWidthFromOsmPolygons(map, meta, e.point);
+    ensureSkiFeatureStatsIndex(() => refreshOpenPopup());
     const globalIndex = getSkiFeatureStatsIndex();
-    const viewportIndex = buildViewportStatsIndex(map);
+    const viewportIndex = viewportStats();
     lastPopupMeta = meta;
     lastPopupLngLat = e.lngLat;
     setOpenSkiFeatureMeta(meta);
@@ -371,6 +364,7 @@ export function initSkiFeaturePopups(map, options = {}) {
   map.on('mousemove', SKI_PMTILES_LAYERS.lifts, (e) => handleHover('lift', e));
   map.on('mouseleave', SKI_PMTILES_LAYERS.lifts, () => { map.getCanvas().style.cursor = ''; hideTip(); });
   map.on('click', SKI_PMTILES_LAYERS.lifts, (e) => {
+    if (resortDotAt(e)) return;
     e.preventDefault();
     handleClick('lift', e);
   });
@@ -379,6 +373,7 @@ export function initSkiFeaturePopups(map, options = {}) {
   map.on('mousemove', SKI_PMTILES_LAYERS.pistes, (e) => handleHover('piste', e));
   map.on('mouseleave', SKI_PMTILES_LAYERS.pistes, () => { map.getCanvas().style.cursor = ''; hideTip(); });
   map.on('click', SKI_PMTILES_LAYERS.pistes, (e) => {
+    if (resortDotAt(e)) return;
     e.preventDefault();
     handleClick('piste', e);
   });

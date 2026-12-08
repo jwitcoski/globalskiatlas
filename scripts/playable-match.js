@@ -11,11 +11,38 @@ function haversineKm(lat1, lon1, lat2, lon2) {
   return 2 * r * Math.asin(Math.min(1, Math.sqrt(a)));
 }
 
+const playableIdIndex = new WeakMap();
+
+function playableIdKey(value) {
+  return String(value || "").replace(/^[^0-9]*/, "");
+}
+
+function indexPlayableById(playableResorts) {
+  let idx = playableIdIndex.get(playableResorts);
+  if (idx) return idx;
+  idx = new Map();
+  for (const r of playableResorts) {
+    const rWs = String(r.winter_sports_id || "");
+    const rid = String(r.id || "");
+    if (rWs && !idx.has(rWs)) idx.set(rWs, r);
+    if (!rid) continue;
+    if (!idx.has(rid)) idx.set(rid, r);
+    const under = rid.indexOf("_");
+    if (under > 0 && !idx.has(rid.slice(0, under))) idx.set(rid.slice(0, under), r);
+  }
+  playableIdIndex.set(playableResorts, idx);
+  return idx;
+}
+
 export function matchPlayableResort(lon, lat, name, properties, playableResorts) {
   if (!playableResorts?.length) return null;
-  const osm = String(
+  const osm = playableIdKey(
     properties?.winter_sports_id || properties?.osm_id || properties?.osmId || properties?.id || "",
-  ).replace(/^[^0-9]*/, "");
+  );
+  if (osm) {
+    const byId = indexPlayableById(playableResorts).get(osm);
+    if (byId) return byId;
+  }
   const nameN = foldDiacritics(name || "").toLowerCase().trim();
   let best = null;
   let bestD = Infinity;

@@ -1,7 +1,6 @@
 /**
  * Global trail/lift length index for percentile comparisons (background load).
  */
-import { SKI_PMTILES_SOURCES } from './pmtiles-core.js';
 import { loadLiftsLineFeatures, loadPistesLineFeatures } from './geoparquet-browser.js';
 import {
   analyzeFeature,
@@ -167,35 +166,23 @@ export function buildStatsIndexFromFeatures(pisteFeats, liftFeats) {
 }
 
 /**
- * Stats from tiles already loaded on the visible map (instant resort comparisons).
+ * Stats from pistes and lifts painted in the current view.
+ * querySourceFeatures walks every loaded tile and freezes the tab.
  * @param {maptilersdk.Map} map
  */
 export function buildViewportStatsIndex(map) {
-  if (!map?.querySourceFeatures) return null;
+  if (typeof map?.queryRenderedFeatures !== 'function') return null;
+  const layers = ['pistes', 'lifts'].filter((id) => map.getLayer?.(id));
+  if (!layers.length) return null;
   const pisteFeats = [];
   const liftFeats = [];
-  const pull = (source, layer) => {
-    try {
-      return map.querySourceFeatures(source, { sourceLayer: layer }) || [];
-    } catch (_) {
-      return [];
+  try {
+    for (const feature of map.queryRenderedFeatures({ layers })) {
+      if (feature.layer?.id === 'lifts') liftFeats.push(feature);
+      else pisteFeats.push(feature);
     }
-  };
-  for (const source of [SKI_PMTILES_SOURCES.overview, SKI_PMTILES_SOURCES.resort]) {
-    if (!map.getSource?.(source)) continue;
-    pisteFeats.push(...pull(source, 'pistes'));
-    liftFeats.push(...pull(source, 'lifts'));
-  }
-  if (!pisteFeats.length && !liftFeats.length && typeof map.queryRenderedFeatures === 'function') {
-    const layers = ['pistes', 'lifts'].filter((id) => map.getLayer?.(id));
-    if (layers.length) {
-      try {
-        for (const feature of map.queryRenderedFeatures({ layers })) {
-          if (feature.layer?.id === 'lifts') liftFeats.push(feature);
-          else pisteFeats.push(feature);
-        }
-      } catch (_) { /* ignore */ }
-    }
+  } catch (_) {
+    return null;
   }
   if (!pisteFeats.length && !liftFeats.length) return null;
   const index = buildStatsIndexFromFeatures(pisteFeats, liftFeats);
