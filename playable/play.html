@@ -55,12 +55,32 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <script>
+      (function () {
+        const params = new URLSearchParams(location.search);
+        let gear = params.get("gear");
+        if (!["ski", "snowboard"].includes(gear)) {
+          try { gear = localStorage.getItem("hemu-ski.gear") === "snowboard" ? "snowboard" : "ski"; } catch (_) { gear = "ski"; }
+          params.set("gear", gear);
+          history.replaceState(null, "", location.pathname + "?" + params.toString());
+        }
+      })();
+    </script>
     <script type="module" crossorigin src="./assets/main-BfWM9urv3.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/GLTFLoader-ZQPYWCkq.js">
     <link rel="modulepreload" crossorigin href="./assets/names-rQ4i12J3.js">
     <link rel="stylesheet" crossorigin href="./assets/names-Dptv4clm.css">
     <style>
       #touch { display: none; }
+      #fly-radio { width: min(330px, calc(100vw - 124px)); }
+      #radio-close { position: absolute; top: 2px; right: 4px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); cursor: pointer; font: 26px inherit; line-height: 1; }
+      #radio-close:focus-visible { outline: 3px solid var(--tab); outline-offset: -4px; }
+      #radio-status { min-height: 24px; }
+      #radio-stations { display: grid; gap: 8px; margin: 10px 0 0; }
+      #radio-stations button { min-height: 44px; width: 100%; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); background: #fff; color: var(--ink); cursor: pointer; font: inherit; text-align: left; padding: 5px 9px; }
+      #radio-stations button[aria-pressed="true"] { background: var(--accent); }
+      #radio-stations button:focus-visible { outline: 3px solid var(--tab); outline-offset: 2px; }
+      #radio-stations small { display: block; opacity: .68; font-size: 15px; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
         #touch { display: block; }
@@ -160,7 +180,7 @@
           </svg>
         </a>
         <hr />
-        <button class="mi" id="mi-music" data-tip="Music" aria-label="Music" aria-pressed="true">
+        <button class="mi" id="mi-music" data-tip="Music" aria-label="Music" aria-pressed="false">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <g class="base">
               <path d="M9 17.5V6.5l10-2.5v11" />
@@ -188,6 +208,10 @@
           <button type="button" data-rider="female" aria-pressed="false">Female rider</button>
           <button type="button" data-rider="classic" aria-pressed="false">Classic rider</button>
         </div>
+        <div class="gear" role="group" aria-label="Choose ski or snowboard">
+          <button type="button" data-gear="ski" aria-pressed="true">Ski</button>
+          <button type="button" data-gear="snowboard" aria-pressed="false">Snowboard</button>
+        </div>
         <p id="rider-status" role="status" aria-live="polite">Loading rider…</p>
         <p class="keys"><kbd>F</kbd> switch board / on foot<br><kbd>W</kbd> walk · <kbd>Shift</kbd> run<br><kbd>A</kbd> / <kbd>D</kbd> turn · <kbd>S</kbd> stop</p>
       </section>
@@ -203,6 +227,12 @@
         <div class="tab">Settings</div>
         <p>Game settings will live here.</p>
         <p class="soon">Coming soon</p>
+      </section>
+      <section class="flyout hidden" id="fly-radio" aria-label="Radio stations">
+        <div class="tab">Nearby radio</div>
+        <button type="button" id="radio-close" aria-label="Close nearby radio">×</button>
+        <p id="radio-status" role="status" aria-live="polite">Finding nearby stations…</p>
+        <div id="radio-stations" role="group" aria-label="Nearby radio stations"></div>
       </section>
     </nav>
 
@@ -278,6 +308,229 @@
           send("keyup", "KeyE");
         });
         document.getElementById("touch").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      })();
+    </script>
+    <script>
+      (function () {
+        const gearButtons = [...document.querySelectorAll("#fly-rider [data-gear]")];
+        const params = new URLSearchParams(location.search);
+        const gear = params.get("gear") === "snowboard" ? "snowboard" : "ski";
+        for (const button of gearButtons) {
+          button.setAttribute("aria-pressed", String(button.dataset.gear === gear));
+          button.addEventListener("click", function () {
+            if (button.dataset.gear === gear) return;
+            try { localStorage.setItem("hemu-ski.gear", button.dataset.gear); } catch (_) {}
+            params.set("gear", button.dataset.gear);
+            if (typeof gtag === "function") gtag("event", "playable_gear_change", { gear: button.dataset.gear, world_id: params.get("world") || "" });
+            location.replace(location.pathname + "?" + params.toString());
+          });
+        }
+      })();
+    </script>
+    <script>
+      (function () {
+        const button = document.getElementById("mi-music");
+        const menu = document.getElementById("menu");
+        const panel = document.getElementById("fly-radio");
+        const closeButton = document.getElementById("radio-close");
+        const status = document.getElementById("radio-status");
+        const stationsNode = document.getElementById("radio-stations");
+        const worldId = new URLSearchParams(location.search).get("world") || "";
+        const audio = new Audio();
+        audio.preload = "none";
+        let stations = [];
+        let activeUrl = "";
+        let loadPromise = null;
+        let radioOn = false;
+
+        button.setAttribute("aria-pressed", "false");
+        button.dataset.tip = "Music: off";
+
+        function openPanel() {
+          menu.classList.add("open");
+          panel.classList.remove("hidden");
+        }
+
+        function closePanel() {
+          panel.classList.add("hidden");
+          menu.classList.remove("open");
+        }
+
+        function haversine(lat1, lon1, lat2, lon2) {
+          const rad = Math.PI / 180;
+          const dLat = (lat2 - lat1) * rad;
+          const dLon = (lon2 - lon1) * rad;
+          const a = Math.sin(dLat / 2) ** 2 +
+            Math.cos(lat1 * rad) * Math.cos(lat2 * rad) * Math.sin(dLon / 2) ** 2;
+          return 6371 * 2 * Math.asin(Math.sqrt(a));
+        }
+
+        function locationFromWorld() {
+          async function findWorld() {
+            if (typeof window.playableWorlds === "function") {
+              const worlds = await window.playableWorlds();
+              return worlds.find(function (item) { return item.id === worldId; }) || null;
+            }
+            const response = await fetch("./data/worlds.json");
+            if (!response.ok) return null;
+            const worlds = await response.json();
+            return worlds.find(function (item) { return item.id === worldId; }) || null;
+          }
+          return findWorld()
+            .then(function (world) {
+              return world && Number.isFinite(Number(world.lat)) && Number.isFinite(Number(world.lon))
+                ? { lat: Number(world.lat), lon: Number(world.lon) }
+                : null;
+            })
+            .catch(function () { return null; });
+        }
+
+        async function getLocation() {
+          return locationFromWorld();
+        }
+
+        async function findStations() {
+          if (loadPromise) return loadPromise;
+          loadPromise = (async function () {
+            const location = await getLocation();
+            if (!location) throw new Error("Location unavailable");
+            const body = JSON.stringify({
+              has_geo_info: true,
+              hidebroken: true,
+              order: "clickcount",
+              reverse: true,
+              limit: 5000
+            });
+            let list = null;
+            for (const endpoint of [
+              "https://de1.api.radio-browser.info/json/stations/search",
+              "https://all.api.radio-browser.info/json/stations/search"
+            ]) {
+              try {
+                const response = await fetch(endpoint, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: body
+                });
+                if (response.ok) {
+                  list = await response.json();
+                  break;
+                }
+              } catch (_) {}
+            }
+            if (!Array.isArray(list)) throw new Error("Radio search failed");
+            stations = list
+              .filter(function (station) {
+                return station.url_resolved && Number.isFinite(Number(station.geo_lat)) && Number.isFinite(Number(station.geo_long));
+              })
+              .map(function (station) {
+                return Object.assign({}, station, {
+                  distance: haversine(location.lat, location.lon, Number(station.geo_lat), Number(station.geo_long))
+                });
+              })
+              .sort(function (a, b) { return a.distance - b.distance; });
+
+            const seen = new Set();
+            stations = stations.filter(function (station) {
+              const key = (station.name || "") + "|" + station.url_resolved;
+              if (seen.has(key)) return false;
+              seen.add(key);
+              return true;
+            }).slice(0, 5);
+            if (!stations.length) throw new Error("No nearby stations found");
+            return location;
+          })();
+          return loadPromise;
+        }
+
+        function renderStations() {
+          stationsNode.replaceChildren();
+          stations.forEach(function (station) {
+            const item = document.createElement("button");
+            item.type = "button";
+            item.dataset.url = station.url_resolved;
+            item.setAttribute("aria-pressed", String(station.url_resolved === activeUrl));
+            const name = document.createElement("span");
+            name.textContent = station.name || "Unnamed station";
+            const detail = document.createElement("small");
+            detail.textContent = (station.country || "Radio") + " · " +
+              (station.distance < 1 ? "<1 km" : Math.round(station.distance) + " km");
+            item.append(name, detail);
+            item.addEventListener("click", function () { playStation(station); });
+            stationsNode.appendChild(item);
+          });
+        }
+
+        async function playStation(station) {
+          activeUrl = station.url_resolved;
+          audio.src = activeUrl;
+          audio.volume = 0.55;
+          status.textContent = "Playing " + (station.name || "radio");
+          renderStations();
+          try {
+            await audio.play();
+            closePanel();
+            return true;
+          } catch (_) {
+            activeUrl = "";
+            status.textContent = "The station could not start. Choose another.";
+            renderStations();
+            return false;
+          }
+          if (typeof gtag === "function") {
+            gtag("event", "radio_station_play", {
+              station_name: station.name || "",
+              station_url: activeUrl,
+              world_id: worldId
+            });
+          }
+        }
+
+        async function turnOn() {
+          openPanel();
+          status.textContent = "Finding nearby stations…";
+          try {
+            await findStations();
+            renderStations();
+            status.textContent = stations[0].distance < 1
+              ? "Nearest station"
+              : "Nearest station · " + Math.round(stations[0].distance) + " km";
+            let started = false;
+            for (const station of stations) {
+              status.textContent = "Trying " + (station.name || "nearby station") + "…";
+              if (await playStation(station)) {
+                started = true;
+                break;
+              }
+            }
+            if (!started) status.textContent = "Nearby radio is unavailable.";
+          } catch (_) {
+            status.textContent = "Nearby radio is unavailable.";
+          }
+        }
+
+        button.addEventListener("click", function () {
+          if (!radioOn) {
+            radioOn = true;
+            turnOn();
+          } else {
+            radioOn = false;
+            audio.pause();
+            activeUrl = "";
+            closePanel();
+            renderStations();
+          }
+          window.setTimeout(function () {
+            button.setAttribute("aria-pressed", String(radioOn));
+            button.dataset.tip = "Music: " + (radioOn ? "on" : "off");
+          }, 0);
+        });
+
+        closeButton.addEventListener("click", closePanel);
+
+        audio.addEventListener("error", function () {
+          if (activeUrl) status.textContent = "Stream unavailable. Choose another station.";
+        });
       })();
     </script>
   </body>
