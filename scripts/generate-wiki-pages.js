@@ -338,12 +338,21 @@ function selectPages(indexPages, opts) {
 }
 
 function mapChrome() {
-  return `<aside class="resort-map" id="resort-map-aside" style="display:none">
+  return `<aside class="resort-map" id="resort-map-aside">
         <div class="resort-map-header-row">
           <div class="resort-map-toggle" id="resort-map-toggle">
             <button type="button" class="resort-map-tab resort-map-tab--active" id="tab-clay" onclick="switchMapTab('clay')">3D Map</button>
             <button type="button" class="resort-map-tab" id="tab-live" onclick="switchMapTab('live')">2D Map</button>
             <button type="button" class="resort-map-tab" id="tab-static" onclick="switchMapTab('static')">Paper Map</button>
+          </div>
+          <button type="button" class="resort-map-expand-btn" id="resort-map-expand-btn" onclick="toggleMapExpanded()" aria-label="Expand map">
+            <i class="bi bi-arrows-fullscreen" aria-hidden="true"></i>
+            <span class="resort-map-expand-label">Taller map</span>
+          </button>
+          <div class="hero-montage-trail-schemes resort-map-schemes" role="group" aria-label="Trail colors">
+            <button type="button" data-clay-trail-scheme="american" aria-label="American trail colors" title="American trail colors" aria-pressed="true"><span class="clay-flag clay-flag-american" aria-hidden="true"></span></button>
+            <button type="button" data-clay-trail-scheme="european" aria-label="European trail colors" title="European trail colors" aria-pressed="false"><span class="clay-flag clay-flag-european" aria-hidden="true"></span></button>
+            <button type="button" data-clay-trail-scheme="japanese" aria-label="Japanese trail colors" title="Japanese trail colors" aria-pressed="false"><span class="clay-flag clay-flag-japanese" aria-hidden="true"></span></button>
           </div>
         </div>
         <div class="resort-map-gl-wrap" style="position:relative;display:none">
@@ -353,9 +362,11 @@ function mapChrome() {
         <div id="resort-map-static" class="resort-map-gl resort-map-static" style="display:none">
           <figure class="resort-static-map-figure" id="resort-static-map-landscape-wrap" hidden>
             <img id="resort-map-static-landscape" class="resort-map-static-img" src="" alt="Resort trail map (landscape layout)"/>
+            <figcaption class="resort-static-map-caption">Landscape</figcaption>
           </figure>
           <figure class="resort-static-map-figure" id="resort-static-map-portrait-wrap" hidden>
             <img id="resort-map-static-portrait" class="resort-map-static-img" src="" alt="Resort trail map (portrait layout)"/>
+            <figcaption class="resort-static-map-caption">Portrait</figcaption>
           </figure>
           <figure class="resort-static-map-figure" id="resort-static-map-placeholder-wrap" hidden>
             <img id="resort-map-static-placeholder" class="resort-map-static-img" src="/wiki/assets/resort-map-placeholder.png" alt="Resort trail map placeholder"/>
@@ -364,9 +375,15 @@ function mapChrome() {
         <div id="resort-map-clay" class="resort-map-clay" aria-live="polite">
           <div id="resort-clay-soon" class="resort-clay-soon">
             <p class="resort-clay-soon-title">3D scene coming soon</p>
+            <p class="resort-clay-soon-body">A floating-island preview will appear here when this resort’s scene is built.</p>
           </div>
           <div class="hero-montage-embed resort-clay-embed" id="resort-clay-embed" hidden>
             <div id="resort-clay-stage" class="hero-montage-stage resort-clay-stage" aria-hidden="true"></div>
+            <div class="hero-montage-trail-schemes" role="group" aria-label="Trail colors">
+              <button type="button" data-clay-trail-scheme="american" aria-label="American trail colors" title="American trail colors" aria-pressed="true"><span class="clay-flag clay-flag-american" aria-hidden="true"></span></button>
+              <button type="button" data-clay-trail-scheme="european" aria-label="European trail colors" title="European trail colors" aria-pressed="false"><span class="clay-flag clay-flag-european" aria-hidden="true"></span></button>
+              <button type="button" data-clay-trail-scheme="japanese" aria-label="Japanese trail colors" title="Japanese trail colors" aria-pressed="false"><span class="clay-flag clay-flag-japanese" aria-hidden="true"></span></button>
+            </div>
           </div>
         </div>
       </aside>`;
@@ -447,6 +464,14 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
   <link rel="stylesheet" href="/css/map-popups.css?v=4"/>
   <link rel="stylesheet" href="/css/index-hero-montage.css?v=59"/>
   <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
   <script type="application/ld+json">${JSON.stringify(jsonLd(page, crumbs, nearby, children))}</script>
   <script>window.YWIKI_STATIC = true; window.YWIKI_PAGE_ID = ${JSON.stringify(page.pageId)};</script>
 </head>
@@ -470,12 +495,16 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
   <div class="resort-auth-header">
     <a href="/wiki/main.html" class="resort-browse-link">Main page</a>
     <a href="/wiki/browse.html" class="resort-browse-link">Browse all resorts →</a>
+    <a href="/wiki/facts.html" class="resort-browse-link">Harvested facts</a>
+    <a class="resort-browse-link" href="/wiki/resort.html?page=${encodeURIComponent(page.pageId)}&amp;edit=1">Edit this page</a>
+    <div id="resort-auth-widget" class="resort-auth-widget"></div>
   </div>
   <article class="resort-entry" id="main">
     <header class="resort-header">
       ${breadcrumbHtml(crumbs)}
       <p class="resort-location">${esc(loc)}</p>
       <h1 class="resort-title" id="resort-title">${esc(h1)}</h1>
+      <p class="resort-subtitle" id="resort-subtitle">${esc(isRegion(page) ? (page.book || page.title || '') : [page.resortType, page.totalLifts ? page.totalLifts + ' lifts' : '', page.downhillTrails ? page.downhillTrails + ' trails' : ''].filter(Boolean).join(' · '))}</p>
       <p class="resort-play-wrap" id="resort-play-wrap" hidden>
         <a class="sr-ski-game-btn" id="resort-play-link" href="/playable/">3D Ski Game <i class="bi bi-controller"></i></a>
       </p>
@@ -487,8 +516,25 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
       ${mapChrome()}
       <div class="resort-facts">
         ${isRegion(page) ? '' : factsTableHtml(page)}
+        ${isRegion(page) ? '' : `<section class="harvested-facts" id="harvested-facts" aria-label="Harvested resort facts">
+          <h2 class="hf-strip-title">Harvested facts</h2>
+          <div id="harvested-facts-body">Loading harvested facts…</div>
+        </section>`}
       </div>
       <div class="resort-content">
+        ${isRegion(page) ? '' : `<p class="resort-osm-note" id="resort-osm-note">
+          Stats sourced from <a href="https://www.openstreetmap.org" target="_blank" rel="noopener" class="resort-osm-link">OpenStreetMap</a>.
+          To correct this data, <a id="resort-osm-edit-link" href="https://www.openstreetmap.org/edit" target="_blank" rel="noopener" class="resort-osm-link">edit it in the OSM editor</a>
+          (<a href="/blog/how-to-tag-a-ski-resort-in-openstreetmap.html">how to tag a ski resort</a>) — changes sync periodically.
+        </p>
+        <details class="resort-edit-details resort-osm-actions-wrap" id="resort-osm-actions-wrap">
+          <summary class="resort-edit-details-summary">Improve or correct this data</summary>
+          <div class="resort-osm-actions" id="resort-osm-actions">
+            <button type="button" class="resort-edit-btn resort-btn-flag" id="resort-flag-wrong-btn">Flag as wrong</button>
+            <button type="button" class="resort-edit-btn resort-btn-fixed" id="resort-fixed-osm-btn">I fixed this in OSM</button>
+            <button type="button" class="resort-edit-btn resort-btn-refresh" id="resort-refresh-data-btn">Refresh from data</button>
+          </div>
+        </details>`}
         <div class="resort-body js-resort-body">${body}</div>
         ${related}
       </div>
@@ -514,26 +560,53 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
   </script>
   <script type="module" src="/wiki/js/resort-map-init.js?v=36"></script>
   <script type="module" src="/wiki/js/resort-map-layers.js?v=11"></script>
-  <script src="/wiki/js/script.js?v=59"></script>
+  <script src="/wiki/js/auth.js"></script>
+  <script src="/wiki/js/resort-jobs.js?v=2"></script>
   <script>
-    (function () {
-      var el = document.getElementById('wiki-page-data');
-      var page = el ? JSON.parse(el.textContent) : null;
-      if (!page) return;
-      window._ywikiLastPage = page;
-      if (typeof syncResortPlayLink === 'function') syncResortPlayLink(page);
-      if (typeof syncResortStayLink === 'function') syncResortStayLink(page);
-      var lat = page.centroidLat != null ? Number(page.centroidLat) : Number(page.latitude);
-      var lon = page.centroidLon != null ? Number(page.centroidLon) : Number(page.longitude);
-      var has = isFinite(lat) && isFinite(lon);
-      if (typeof initResortMap === 'function') {
-        var extras;
-        if (page.pageType === 'state' || page.pageType === 'country') {
-          extras = { region: { pageType: page.pageType, title: page.title || '', state: page.state || page.title || '', country: page.country || page.title || '', pageId: page.pageId } };
+    (function() {
+      var RESPONSIVE_WIDTH = 1024;
+      var isHeaderCollapsed = window.innerWidth < RESPONSIVE_WIDTH;
+      var collapseBtn = document.getElementById('collapse-btn');
+      var collapseHeaderItems = document.getElementById('collapsed-header-items');
+      function onHeaderClickOutside(e) {
+        if (collapseHeaderItems && !collapseHeaderItems.contains(e.target) && !collapseBtn.contains(e.target)) {
+          toggleHeader();
         }
-        initResortMap(has ? lat : null, has ? lon : null, page.pageId, undefined, extras);
       }
+      function toggleHeader() {
+        if (!collapseHeaderItems || !collapseBtn) return;
+        if (isHeaderCollapsed) {
+          collapseHeaderItems.classList.add('opacity-100');
+          collapseHeaderItems.style.width = (window.innerWidth <= 480 ? '85vw' : '60vw');
+          collapseBtn.classList.remove('bi-list');
+          collapseBtn.classList.add('bi-x', 'max-lg:tw-fixed');
+          isHeaderCollapsed = false;
+          setTimeout(function() { window.addEventListener('click', onHeaderClickOutside); }, 1);
+        } else {
+          collapseHeaderItems.classList.remove('opacity-100');
+          collapseHeaderItems.style.width = '0vw';
+          collapseBtn.classList.remove('bi-x', 'max-lg:tw-fixed');
+          collapseBtn.classList.add('bi-list');
+          isHeaderCollapsed = true;
+          window.removeEventListener('click', onHeaderClickOutside);
+        }
+      }
+      window.toggleHeader = toggleHeader;
     })();
+  </script>
+  <script src="/wiki/js/script.js?v=60"></script>
+  <script src="/wiki/js/harvested-facts.js?v=9"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      if (window.ywikiAuth && typeof ywikiAuth.init === 'function') {
+        ywikiAuth.init(function () {
+          ywikiAuth.renderWidget('resort-auth-widget');
+          if (typeof bindEditDetailsSignIn === 'function') bindEditDetailsSignIn();
+          var page = window._ywikiLastPage;
+          if (page && typeof bindOsmActionButtons === 'function') bindOsmActionButtons();
+        });
+      }
+    });
   </script>
   <script src="/scripts/site-nav.js?v=8" defer></script>
   <script src="/scripts/gsa-events.js"></script>

@@ -1723,3 +1723,59 @@ async function postComment() {
   }
   btn.disabled = false;
 }
+
+function bootStaticWikiPage() {
+  var el = document.getElementById('wiki-page-data');
+  var page = el ? JSON.parse(el.textContent || 'null') : null;
+  if (!page) return;
+  window._ywikiLastPage = page;
+  if (typeof syncResortPlayLink === 'function') syncResortPlayLink(page);
+  if (typeof syncResortStayLink === 'function') syncResortStayLink(page);
+  if (typeof syncResortClayContext === 'function') syncResortClayContext(page);
+  var lat = page.centroidLat != null ? Number(page.centroidLat) : Number(page.latitude);
+  var lon = page.centroidLon != null ? Number(page.centroidLon) : Number(page.longitude);
+  var has = isFinite(lat) && isFinite(lon);
+  var extras;
+  if (page.pageType === 'state' || page.pageType === 'country') {
+    extras = {
+      region: {
+        pageType: page.pageType,
+        title: page.title || '',
+        state: page.state || page.title || '',
+        country: page.country || page.title || '',
+        pageId: page.pageId
+      }
+    };
+  }
+  function startMap() {
+    if (typeof window.initResortMap === 'function') {
+      window.initResortMap(has ? lat : null, has ? lon : null, page.pageId, undefined, extras);
+    }
+    if (has) {
+      window._gsaEnhanceParams = {
+        title: page.title || page.pageId,
+        lat: lat,
+        lon: lon,
+        pageId: page.pageId
+      };
+      if (page.skiNorthAngle != null && !isNaN(Number(page.skiNorthAngle))) {
+        window._gsaEnhanceParams.skiNorthAngle = Number(page.skiNorthAngle);
+      }
+    }
+    if (typeof window.gsaRenderHarvestedFacts === 'function') window.gsaRenderHarvestedFacts(page);
+  }
+  var n = 0;
+  (function waitMap() {
+    if (typeof window.initResortMap === 'function' || n > 80) {
+      startMap();
+      return;
+    }
+    n += 1;
+    setTimeout(waitMap, 50);
+  })();
+}
+
+if (window.YWIKI_STATIC) {
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootStaticWikiPage);
+  else bootStaticWikiPage();
+}

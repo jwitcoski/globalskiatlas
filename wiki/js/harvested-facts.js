@@ -471,6 +471,7 @@
 
   function boot() {
     if (document.getElementById('facts-app')) bootDirectory();
+    if (window.YWIKI_STATIC && window._ywikiLastPage) renderHarvestedForPage(window._ywikiLastPage);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

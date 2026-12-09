@@ -79,6 +79,12 @@ const html = renderPage(indexable, { indexPages: index.concat([statePage]), chil
 assert.strictEqual((html.match(/<h1\b/g) || []).length, 1);
 assert.ok(html.includes('<link rel="canonical" href="' + canonicalUrl('mt-bachelor-oregon') + '"'));
 assert.ok(html.includes('<table class="resort-facts-table">'));
+assert.ok(html.includes('id="resort-map-aside"'));
+assert.ok(html.includes('id="resort-map-expand-btn"'));
+assert.ok(html.includes('id="resort-clay-stage"'));
+assert.ok(html.includes('harvested-facts'));
+assert.ok(html.includes('switchMapTab'));
+assert.ok(html.includes('importmap'));
 assert.ok(!html.includes('noindex'));
 assert.ok(html.includes('SkiResort'));
 
