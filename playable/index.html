@@ -99,7 +99,9 @@
       #activity-tabs button[aria-selected="true"] { background: var(--accent); }
       #activity-status { min-height: 18px; margin: 0; font-size: 14px; opacity: 0.72; }
       #fun-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 2px; }
+      #fun-stats { grid-template-columns: 44px repeat(3, minmax(0, 1fr)) 44px; align-items: stretch; }
       #fun-stats div { min-width: 0; border: 2px solid var(--ink); border-radius: 7px; background: #fff; padding: 5px 4px; text-align: center; }
+      #fun-stats button { min-width: 44px; min-height: 44px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; color: var(--ink); font: 18px "Patrick Hand SC", cursive; cursor: pointer; }
       #fun-stats b { display: block; font-size: 18px; line-height: 1; }
       #fun-stats small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.05; }
       #list { margin: 8px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
@@ -143,9 +145,11 @@
         <p id="activity-status">Loading activity…</p>
       </div>
       <div id="fun-stats" aria-label="Fun resort records">
-        <div><b id="fastest-speed">—</b><small>Fastest</small></div>
-        <div><b id="largest-jump">—</b><small>Biggest jump</small></div>
-        <div><b id="most-walked">—</b><small>Most walked</small></div>
+        <button type="button" id="fun-prev" aria-label="Previous fun records">‹</button>
+        <div><b id="fun-stat-1">—</b><small id="fun-label-1">Fastest</small></div>
+        <div><b id="fun-stat-2">—</b><small id="fun-label-2">Biggest jump</small></div>
+        <div><b id="fun-stat-3">—</b><small id="fun-label-3">Most walked</small></div>
+        <button type="button" id="fun-next" aria-label="Next fun records">›</button>
       </div>
       <ul id="list"></ul>
     </section>
@@ -244,6 +248,7 @@
         let marker = null;
         let activity = { resorts: [], playingNow: 0 };
         let activityPeriod = "all";
+        let funIndex = 0;
 
         function select(w, fly = true) {
           selected = w;
@@ -334,6 +339,28 @@
 
         const activityByWorld = () => new Map(activity.resorts.map((row) => [row.worldId, row]));
 
+        function renderFunStats() {
+          const fun = activity.fun || {};
+          const records = [
+            { value: fun.fastest ? `${Math.round(fun.fastest.topSpeedKph)} km/h` : "—", label: "Fastest", row: fun.fastest },
+            { value: fun.biggestJump ? `${Math.round(fun.biggestJump.largestJumpMeters)} m` : "—", label: "Biggest jump", row: fun.biggestJump },
+            { value: fun.mostWalked ? `${(fun.mostWalked.walkedMeters / 1000).toFixed(1)} km` : "—", label: "Most walked", row: fun.mostWalked },
+            { value: fun.mostTrails ? `${fun.mostTrails.mostTrailsSkied} trails` : "—", label: "Most trails", row: fun.mostTrails },
+            { value: fun.longestSession ? `${Math.round(fun.longestSession.longestPlayedSeconds / 60)} min` : "—", label: "Longest session", row: fun.longestSession },
+            { value: fun.longestDistance ? `${(fun.longestDistance.longestDistanceMeters / 1000).toFixed(1)} km` : "—", label: "Longest ride", row: fun.longestDistance },
+            { value: fun.mostVertical ? `${Math.round(fun.mostVertical.mostVerticalDropMeters)} m` : "—", label: "Most vertical", row: fun.mostVertical },
+            { value: fun.highestAltitude ? `${Math.round(fun.highestAltitude.highestAltitudeMeters)} m` : "—", label: "Highest reached", row: fun.highestAltitude },
+            { value: fun.longestAir ? `${fun.longestAir.longestAirSeconds.toFixed(1)} sec` : "—", label: "Longest air", row: fun.longestAir },
+            { value: fun.mostCrashes ? `${fun.mostCrashes.crashCount} crashes` : "—", label: "Most crashes", row: fun.mostCrashes },
+          ];
+          for (let i = 0; i < 3; i++) {
+            const record = records[(funIndex + i) % records.length];
+            $(`fun-stat-${i + 1}`).textContent = record.value;
+            $(`fun-label-${i + 1}`).textContent = record.label;
+            $(`fun-stat-${i + 1}`).title = record.row ? byKey.get(record.row.worldId)?.name || record.row.worldId : "";
+          }
+        }
+
         function refreshActivitySource() {
           const source = map.getSource("resorts");
           if (!source) return;
@@ -368,15 +395,7 @@
                 .filter((row) => row.playingNow > 0)
                 .sort((a, b) => b.playingNow - a.playingNow || b.plays - a.plays);
             }
-            const fastest = activity.fun?.fastest;
-            const biggestJump = activity.fun?.biggestJump;
-            const mostWalked = activity.fun?.mostWalked;
-            $("fastest-speed").textContent = fastest ? `${Math.round(fastest.topSpeedKph)} km/h` : "—";
-            $("largest-jump").textContent = biggestJump ? `${Math.round(biggestJump.largestJumpMeters)} m` : "—";
-            $("most-walked").textContent = mostWalked ? `${(mostWalked.walkedMeters / 1000).toFixed(1)} km` : "—";
-            $("fastest-speed").title = fastest ? byKey.get(fastest.worldId)?.name || fastest.worldId : "";
-            $("largest-jump").title = biggestJump ? byKey.get(biggestJump.worldId)?.name || biggestJump.worldId : "";
-            $("most-walked").title = mostWalked ? byKey.get(mostWalked.worldId)?.name || mostWalked.worldId : "";
+            renderFunStats();
             const periodLabel = period === "now" ? "playing now" : period === "day" ? "today" : period === "month" ? "this month" : "all time";
             $("activity-status").textContent = `${activity.resorts.length.toLocaleString()} resort${activity.resorts.length === 1 ? "" : "s"} · ${periodLabel}`;
           } catch (_) {
@@ -443,6 +462,18 @@
           });
         }
         $("search").addEventListener("input", (e) => renderList(e.target.value));
+        $("fun-prev").addEventListener("click", () => {
+          funIndex = (funIndex + 7) % 10;
+          renderFunStats();
+        });
+        $("fun-next").addEventListener("click", () => {
+          funIndex = (funIndex + 1) % 10;
+          renderFunStats();
+        });
+        window.setInterval(() => {
+          funIndex = (funIndex + 1) % 10;
+          renderFunStats();
+        }, 8000);
         loadActivity("all");
         window.setInterval(() => {
           if (activityPeriod === "now" || document.visibilityState === "visible") loadActivity(activityPeriod);
