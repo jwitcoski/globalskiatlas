@@ -149,7 +149,7 @@ jobs:
         run: |
           python3 <<'PY'
           import json, subprocess
-          dist_id = "E38F9PVDPMHRQK"
+          dist_id = "E3BDMTLYF8G4VB"
           raw = subprocess.check_output(
               ["aws", "cloudfront", "get-distribution-config", "--id", dist_id, "--output", "json"],
               text=True,
@@ -157,6 +157,17 @@ jobs:
           payload = json.loads(raw)
           etag = payload["ETag"]
           cfg = payload["DistributionConfig"]
+          cache_behaviors = cfg.setdefault("CacheBehaviors", {"Quantity": 0, "Items": []})
+          items = cache_behaviors.get("Items") or []
+          if not any(b.get("PathPattern") == "api/playable*" for b in items):
+              wiki = next((b for b in items if b.get("PathPattern") == "api/wiki*"), None)
+              if wiki:
+                  import copy
+                  playable = copy.deepcopy(wiki)
+                  playable["PathPattern"] = "api/playable*"
+                  items.append(playable)
+                  cache_behaviors["Items"] = items
+                  cache_behaviors["Quantity"] = len(items)
           cfg["CustomErrorResponses"] = {
               "Quantity": 2,
               "Items": [
@@ -191,8 +202,8 @@ jobs:
           aws cloudfront list-distributions \
             --query 'DistributionList.Items[*].{Id:Id,Aliases:Aliases.Items}' \
             --output table
-          aws cloudfront create-invalidation --distribution-id E38F9PVDPMHRQK --paths "/*"
-          aws cloudfront create-invalidation --distribution-id E38F9PVDPMHRQK --paths "/wiki/*"
+          aws cloudfront create-invalidation --distribution-id E3BDMTLYF8G4VB --paths "/*"
+          aws cloudfront create-invalidation --distribution-id E3BDMTLYF8G4VB --paths "/wiki/*" "/api/playable/*"
           python3 <<'PY'
           import json, subprocess
           out = subprocess.check_output(
@@ -200,7 +211,7 @@ jobs:
               text=True,
           )
           data = json.loads(out)
-          seen = {"E38F9PVDPMHRQK"}
+          seen = {"E3BDMTLYF8G4VB"}
           for item in (data.get("DistributionList") or {}).get("Items") or []:
               dist_id = item.get("Id")
               aliases = (item.get("Aliases") or {}).get("Items") or []
