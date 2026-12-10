@@ -119,6 +119,18 @@ Resources:
             ApiId: !Ref WikiApi
             Path: /api/resorts/facts/{proxy+}
             Method: ANY
+        PlayableApiRoot:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WikiApi
+            Path: /api/playable
+            Method: ANY
+        PlayableApiProxy:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref WikiApi
+            Path: /api/playable/{proxy+}
+            Method: ANY
 
   IcebergStatsFunction:
     Type: AWS::Serverless::Function

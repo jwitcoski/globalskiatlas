@@ -8,6 +8,7 @@ const store = require('./store');
 const { handleResortJobRequest } = require('./resort-jobs');
 const { handleResortSearchRequest } = require('./resort-search');
 const { handleResortFactsRequest } = require('./resort-facts');
+const { handlePlayableRequest } = require('./playable-stats');
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -146,6 +147,14 @@ exports.handler = async (event) => {
       fetchImpl: typeof fetch === 'function' ? fetch : null,
     });
     if (resortSearch) return json(resortSearch.status, resortSearch.body);
+
+    const playable = await handlePlayableRequest({
+      method,
+      pathParts,
+      query: event.queryStringParameters || {},
+      body: method === 'POST' ? getBody(event) : null,
+    });
+    if (playable) return playable.status === 204 ? json(204, null) : json(playable.status, playable.body);
 
     // POST /wiki/osm-fix-report (playable: OSM scenery fix notification; SNS rebuild later)
     if (pathParts[0] === 'wiki' && pathParts[1] === 'osm-fix-report' && pathParts.length === 2 && method === 'POST') {

@@ -75,6 +75,9 @@ function handler(event) {
   // /auth/config is a real extensionless object (Cognito JSON). Slash-redirecting it
   // rewrites to /auth/config/index.html, which S3 answers with 403.
   var extensionlessFiles = { '/auth/config': true };
+  if (uri.indexOf('/api/') === 0) {
+    return request;
+  }
   var lastSlash = uri.lastIndexOf('/');
   var lastSegment = uri.slice(lastSlash + 1);
   if (uri !== '/' && uri.charAt(uri.length - 1) !== '/' && lastSegment.indexOf('.') === -1 && !extensionlessFiles[uri]) {
