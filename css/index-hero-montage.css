@@ -616,6 +616,7 @@
   pointer-events: auto;
   display: inline-flex;
   align-items: center;
+  min-height: 48px;
   gap: 6px;
   padding: 7px 12px;
   border-radius: 999px;
@@ -681,8 +682,8 @@
   }
 
   .hero-montage-trail-schemes button {
-    width: 25px;
-    height: 24px;
+    width: 44px;
+    height: 44px;
   }
 }
 

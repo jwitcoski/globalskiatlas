@@ -92,6 +92,15 @@
       </ul>
       <p class="dim" id="stats"></p>
       <p class="hint">Drag to spin · scroll to zoom · WASD to fly (Q/E down/up, Shift faster) · click a run, lift, station or lodge to go there</p>
+      <div class="dio-trail-schemes" role="group" aria-label="Trail colors">
+        <button type="button" data-clay-trail-scheme="american" aria-label="American trail colors" title="American trail colors" aria-pressed="true"><span class="dio-clay-flag dio-clay-flag-american" aria-hidden="true"></span></button>
+        <button type="button" data-clay-trail-scheme="european" aria-label="European trail colors" title="European trail colors" aria-pressed="false"><span class="dio-clay-flag dio-clay-flag-european" aria-hidden="true"></span></button>
+        <button type="button" data-clay-trail-scheme="japanese" aria-label="Japanese trail colors" title="Japanese trail colors" aria-pressed="false"><span class="dio-clay-flag dio-clay-flag-japanese" aria-hidden="true"></span></button>
+      </div>
+      <div class="dio-unit-scheme" role="group" aria-label="Measurement units">
+        <button type="button" data-dio-unit="metric" aria-label="Metric measurements" aria-pressed="true">Metric</button>
+        <button type="button" data-dio-unit="imperial" aria-label="American measurements" aria-pressed="false">US / ft</button>
+      </div>
       <div class="btns">
         <button id="spin" aria-pressed="true">Auto-spin</button>
         <button id="home">Reset view</button>
@@ -118,8 +127,133 @@
     </section>
     <div id="cloud"></div>
 
-    <p class="dio-credit">Terrain: AWS Terrain Tiles · Runs &amp; lifts © OpenStreetMap contributors</p>
+    <p class="dio-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <div id="loading"><div class="env">⛰</div><div>Building the mountain</div></div>
+    <script>
+      (function () {
+        const schemes = ["american", "european", "japanese"];
+        const colors = {
+          american: { easy: "#86efac", intermediate: "#93c5fd", hard: "#64748b", freeride: "#f97316" },
+          european: { easy: "#86efac", intermediate: "#ef4444", hard: "#64748b", freeride: "#f97316" },
+          japanese: { easy: "#86efac", intermediate: "#ef4444", hard: "#64748b", freeride: "#f97316" }
+        };
+
+        function loadScheme() {
+          try {
+            const stored = localStorage.getItem("gsa-diff-scheme");
+            if (schemes.includes(stored)) return stored;
+          } catch (_) {}
+          return "american";
+        }
+
+        function setColor(material, color) {
+          if (material?.color?.set) material.color.set(color);
+        }
+
+        function applySceneScheme(scheme) {
+          const state = window.__diorama;
+          if (!state?.runMap) return;
+          const palette = colors[scheme];
+          const maps = [state.runMap.lineMats, state.runMap.hiMats?.line];
+          for (const map of maps) {
+            if (!map) continue;
+            setColor(map.easy, palette.easy);
+            setColor(map.novice, palette.easy);
+            setColor(map.intermediate, palette.intermediate);
+            setColor(map.advanced, palette.hard);
+            setColor(map.expert, palette.hard);
+            setColor(map.freeride, palette.freeride);
+          }
+        }
+
+        function syncButtons(scheme) {
+          document.querySelectorAll("[data-clay-trail-scheme]").forEach((button) => {
+            button.setAttribute("aria-pressed", button.dataset.clayTrailScheme === scheme ? "true" : "false");
+          });
+          document.body.dataset.trailScheme = scheme;
+        }
+
+        function applyScheme(scheme, emitEvent) {
+          if (!schemes.includes(scheme)) return;
+          try { localStorage.setItem("gsa-diff-scheme", scheme); } catch (_) {}
+          syncButtons(scheme);
+          applySceneScheme(scheme);
+          if (emitEvent) {
+            gtag("event", "map_color_style", { map_style: scheme, surface: "diorama" });
+            document.dispatchEvent(new CustomEvent("gsa-trail-scheme-change", { detail: { scheme, source: "diorama" } }));
+          }
+        }
+
+        const units = ["metric", "imperial"];
+        const originalText = new WeakMap();
+
+        function loadUnits() {
+          try {
+            const stored = localStorage.getItem("gsa-dio-units");
+            if (units.includes(stored)) return stored;
+          } catch (_) {}
+          return "metric";
+        }
+
+        function convertText(text) {
+          return text.replace(/([+-]?\d[\d,.]*)\s*m\b/g, (_, value) => {
+            const metres = Number(value.replace(/,/g, ""));
+            if (!Number.isFinite(metres)) return `${value} m`;
+            return `${Math.round(metres * 3.28084).toLocaleString()} ft`;
+          });
+        }
+
+        function applyUnits(unit) {
+          if (!units.includes(unit)) return;
+          document.body.dataset.measurementUnit = unit;
+          document.querySelectorAll("[data-dio-unit]").forEach((button) => {
+            button.setAttribute("aria-pressed", button.dataset.dioUnit === unit ? "true" : "false");
+          });
+
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (!originalText.has(node)) originalText.set(node, node.textContent);
+            const metricText = originalText.get(node);
+            node.textContent = unit === "imperial" ? convertText(metricText) : metricText;
+          }
+        }
+
+        function setUnits(unit, emitEvent) {
+          if (!units.includes(unit)) return;
+          try { localStorage.setItem("gsa-dio-units", unit); } catch (_) {}
+          applyUnits(unit);
+          if (emitEvent) gtag("event", "map_measurement_change", { measurement_unit: unit, surface: "diorama" });
+        }
+
+        const initial = loadScheme();
+        syncButtons(initial);
+        document.querySelectorAll("[data-clay-trail-scheme]").forEach((button) => {
+          button.addEventListener("click", () => applyScheme(button.dataset.clayTrailScheme, true));
+        });
+        const initialUnits = loadUnits();
+        setUnits(initialUnits, false);
+        document.querySelectorAll("[data-dio-unit]").forEach((button) => {
+          button.addEventListener("click", () => setUnits(button.dataset.dioUnit, true));
+        });
+
+        const textObserver = new MutationObserver(() => {
+          if (document.body.dataset.measurementUnit === "imperial") applyUnits("imperial");
+        });
+        textObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
+        document.addEventListener("gsa-trail-scheme-change", (event) => {
+          if (event.detail?.source === "diorama") return;
+          applyScheme(event.detail?.scheme, false);
+        });
+
+        let attempts = 0;
+        const waitForScene = window.setInterval(() => {
+          attempts += 1;
+          applySceneScheme(loadScheme());
+          if (window.__diorama?.runMap || attempts >= 100) window.clearInterval(waitForScene);
+        }, 100);
+      })();
+    </script>
   </body>
 </html>
