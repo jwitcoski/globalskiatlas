@@ -18,7 +18,7 @@
         "serve:static": "serve -l tcp://localhost:3010",
         "test": "npm run test:clay",
         "test:clay": "node scripts/tests/clay-smoke.js",
-        "test:playable": "node lib/playable-stats.check.js"
+        "test:playable": "node lib/playable-stats.check.js && node scripts/tests/playable-rider-tracks.check.js"
     },
     "keywords": [
         "landing",
