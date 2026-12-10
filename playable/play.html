@@ -207,6 +207,7 @@
       #radio-stations button[aria-pressed="true"] { background: var(--accent); }
       #radio-stations button:focus-visible { outline: 3px solid var(--tab); outline-offset: 2px; }
       #radio-stations small { display: block; opacity: .68; font-size: 15px; }
+      #menu .mi.world-map { min-width: 44px; min-height: 44px; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
         #touch { display: block; }
@@ -270,6 +271,12 @@
     <!-- Sidebar menu: icon rail on the left edge, with panels that open beside it. -->
     <nav id="menu" aria-label="Game menu">
       <div class="rail">
+        <a class="mi world-map" href="./index.html" data-tip="World map" aria-label="Return to world map">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18M5.6 7.5c4 1.7 8.8 1.7 12.8 0M5.6 16.5c4-1.7 8.8-1.7 12.8 0" />
+          </svg>
+        </a>
         <a class="mi go" href="./diorama.html" data-tip="Diorama" aria-label="Diorama">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path fill="#9b7356" d="M2.5 16.5h19l-1.5 4h-16z" />
