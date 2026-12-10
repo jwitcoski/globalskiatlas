@@ -524,6 +524,21 @@ app.post('/api/playable/heartbeat', rateLimitByIp('playableHeartbeat', 240), asy
   }
 });
 
+app.post('/api/playable/run', rateLimitByIp('playableRun', 30), async (req, res) => {
+  try {
+    const result = await playableStats.recordRun(
+      req.body?.worldId || req.body?.world_id,
+      req.body?.sessionId || req.body?.session_id,
+      req.body?.metrics || {}
+    );
+    if (!result.ok) return res.status(400).json(result);
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST playable/run', err);
+    res.status(500).json({ error: 'Could not record playable run' });
+  }
+});
+
 // Drive-time isochrones proxy (Valhalla supports 1h, 2h, 4h; no API key)
 const VALHALLA_ISOCHRONE_URL = 'https://valhalla1.openstreetmap.de/isochrone';
 app.post('/api/isochrone', async (req, res) => {

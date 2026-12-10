@@ -98,6 +98,10 @@
       #activity-tabs button { min-height: 44px; padding: 4px 2px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; color: var(--ink); font: 16px "Patrick Hand SC", cursive; cursor: pointer; }
       #activity-tabs button[aria-selected="true"] { background: var(--accent); }
       #activity-status { min-height: 18px; margin: 0; font-size: 14px; opacity: 0.72; }
+      #fun-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin: 6px 0 2px; }
+      #fun-stats div { min-width: 0; border: 2px solid var(--ink); border-radius: 7px; background: #fff; padding: 5px 4px; text-align: center; }
+      #fun-stats b { display: block; font-size: 18px; line-height: 1; }
+      #fun-stats small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.05; }
       #list { margin: 8px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
       #list li { display: flex; align-items: flex-start; gap: 4px; }
       #list li button { display: block; flex: 1; text-align: left; border: 0; background: none; padding: 5px 6px; border-radius: 6px; font: 18px "Patrick Hand", cursive; color: var(--ink); cursor: pointer; }
@@ -137,6 +141,11 @@
           <button type="button" data-period="all" aria-selected="true">All time</button>
         </nav>
         <p id="activity-status">Loading activity…</p>
+      </div>
+      <div id="fun-stats" aria-label="Fun resort records">
+        <div><b id="fastest-speed">—</b><small>Fastest</small></div>
+        <div><b id="largest-jump">—</b><small>Biggest jump</small></div>
+        <div><b id="most-walked">—</b><small>Most walked</small></div>
       </div>
       <ul id="list"></ul>
     </section>
@@ -359,6 +368,15 @@
                 .filter((row) => row.playingNow > 0)
                 .sort((a, b) => b.playingNow - a.playingNow || b.plays - a.plays);
             }
+            const fastest = activity.fun?.fastest;
+            const biggestJump = activity.fun?.biggestJump;
+            const mostWalked = activity.fun?.mostWalked;
+            $("fastest-speed").textContent = fastest ? `${Math.round(fastest.topSpeedKph)} km/h` : "—";
+            $("largest-jump").textContent = biggestJump ? `${Math.round(biggestJump.largestJumpMeters)} m` : "—";
+            $("most-walked").textContent = mostWalked ? `${(mostWalked.walkedMeters / 1000).toFixed(1)} km` : "—";
+            $("fastest-speed").title = fastest ? byKey.get(fastest.worldId)?.name || fastest.worldId : "";
+            $("largest-jump").title = biggestJump ? byKey.get(biggestJump.worldId)?.name || biggestJump.worldId : "";
+            $("most-walked").title = mostWalked ? byKey.get(mostWalked.worldId)?.name || mostWalked.worldId : "";
             const periodLabel = period === "now" ? "playing now" : period === "day" ? "today" : period === "month" ? "this month" : "all time";
             $("activity-status").textContent = `${activity.resorts.length.toLocaleString()} resort${activity.resorts.length === 1 ? "" : "s"} · ${periodLabel}`;
           } catch (_) {

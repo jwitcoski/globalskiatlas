@@ -35,11 +35,69 @@
           keepalive: action === "heartbeat",
         }).catch(() => {});
       }
+      let runMetrics = { topSpeedKph: 0, largestJumpMeters: 0, walkedMeters: 0 };
+      let walking = false;
+      let movingForward = false;
+      let running = false;
+      let jumpTakeoff = null;
+      let jumpPeak = null;
+      let runStarted = false;
+      const heldKeys = new Set();
+      window.addEventListener("keydown", (e) => {
+        heldKeys.add(e.code);
+        if (e.code === "KeyF" && !e.repeat) walking = !walking;
+      });
+      window.addEventListener("keyup", (e) => heldKeys.delete(e.code));
+      window.addEventListener("blur", () => heldKeys.clear());
+      let metricLast = performance.now();
+      window.setInterval(() => {
+        if (!runStarted) return;
+        const now = performance.now();
+        const dt = Math.max(0, (now - metricLast) / 1000);
+        metricLast = now;
+        const speed = Number(document.getElementById("speed")?.textContent.replace(/[^0-9.]/g, "")) || 0;
+        const alt = Number(document.getElementById("alt")?.textContent.replace(/[^0-9.-]/g, ""));
+        runMetrics.topSpeedKph = Math.max(runMetrics.topSpeedKph, speed);
+        movingForward = heldKeys.has("KeyW") || heldKeys.has("ArrowUp");
+        running = heldKeys.has("ShiftLeft") || heldKeys.has("ShiftRight");
+        if (walking && (movingForward || running)) {
+          runMetrics.walkedMeters += Math.max(0, speed) * dt / 3.6;
+        }
+        if (heldKeys.has("Space") && Number.isFinite(alt)) {
+          if (jumpTakeoff === null) jumpTakeoff = alt;
+          jumpPeak = jumpPeak === null ? alt : Math.max(jumpPeak, alt);
+        } else if (jumpTakeoff !== null && jumpPeak !== null) {
+          runMetrics.largestJumpMeters = Math.max(runMetrics.largestJumpMeters, Math.max(0, jumpPeak - jumpTakeoff));
+          jumpTakeoff = null;
+          jumpPeak = null;
+        }
+      }, 250);
+      function sendRunMetrics() {
+        if (!runStarted) return;
+        const world = new URLSearchParams(location.search).get("world") || "";
+        if (!world) return;
+        fetch("/api/playable/run", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            worldId: world,
+            sessionId: playableSessionId(),
+            metrics: runMetrics,
+          }),
+          keepalive: true,
+        }).catch(() => {});
+      }
       document.addEventListener("click", function (e) {
         if (!e.target.closest("#begin")) return;
         gtag("event", "playable_start", { world_id: new URLSearchParams(location.search).get("world") || "" });
+        runMetrics = { topSpeedKph: 0, largestJumpMeters: 0, walkedMeters: 0 };
+        jumpTakeoff = null;
+        jumpPeak = null;
+        metricLast = performance.now();
+        runStarted = true;
         playableActivity("start");
       });
+      window.addEventListener("pagehide", sendRunMetrics);
       window.setInterval(() => {
         if (!document.hidden) playableActivity("heartbeat");
       }, 60000);
