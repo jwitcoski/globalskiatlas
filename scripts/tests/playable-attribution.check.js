@@ -26,5 +26,6 @@ assert.ok(dioramaPage.includes('data-dio-unit="metric"'), "Diorama metric unit c
 assert.ok(dioramaPage.includes('data-dio-unit="imperial"'), "Diorama American unit control is missing");
 assert.ok(read("playable/index.html").includes('data-playable-unit="metric"'), "Playable index metric unit control is missing");
 assert.ok(read("playable/index.html").includes('data-playable-unit="imperial"'), "Playable index US/feet unit control is missing");
+assert.ok(read("playable/index.html").includes("observer.observe(document.body"), "Playable index unit observer is missing");
 
 console.log("playable-attribution-check: ok");

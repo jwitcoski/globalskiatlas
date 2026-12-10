@@ -236,6 +236,16 @@
         document.querySelectorAll("[data-playable-unit]").forEach((button) => {
           button.addEventListener("click", () => setUnit(button.dataset.playableUnit));
         });
+        let reapplyScheduled = false;
+        const observer = new MutationObserver(() => {
+          if (document.body.dataset.measurementUnit !== "imperial" || reapplyScheduled) return;
+          reapplyScheduled = true;
+          queueMicrotask(() => {
+            reapplyScheduled = false;
+            applyUnit("imperial");
+          });
+        });
+        observer.observe(document.body, { childList: true, characterData: true, subtree: true });
       })();
     </script>
     <script>
