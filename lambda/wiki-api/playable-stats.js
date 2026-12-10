@@ -43,6 +43,133 @@ async function heartbeat(body, now = new Date()) {
   return { status: 204, body: null };
 }
 
+async function recordVerification(body, now = new Date()) {
+  const worldId = safeWorldId(body.worldId || body.world_id);
+  const sessionId = safeSessionId(body.sessionId || body.session_id);
+  const booleanFields = new Set(['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier']);
+  const field = String(body.field || '');
+  const answer = String(body.answer || '');
+  const validField = booleanFields.has(field) || field === 'passes';
+  const validAnswer = booleanFields.has(field)
+    ? ['yes', 'no', 'unknown'].includes(answer)
+    : field === 'passes' && (answer === 'none' || (answer.length >= 1 && answer.length <= 80));
+  const liftName = String(body.liftName || body.lift_name || '').trim().slice(0, 160);
+  const winterSportsId = /^[a-zA-Z0-9_-]{1,160}$/.test(String(body.winterSportsId || '').trim())
+    ? String(body.winterSportsId).trim()
+    : '';
+  if (!worldId || !sessionId || !validField || !validAnswer) {
+    return { status: 400, body: { ok: false, error: 'Invalid verification' } };
+  }
+  const voteKey = { pk: 'VOTE', sk: `WORLD#${worldId}#FIELD#${field}#SESSION#${sessionId}` };
+  const foundVote = await client.send(new GetCommand({ TableName: tableName, Key: voteKey }));
+  const previous = foundVote.Item?.answer;
+  if (previous === answer) return { status: 200, body: { ok: true, duplicate: true } };
+  await client.send(new PutCommand({
+    TableName: tableName,
+    Item: {
+      ...voteKey,
+      worldId,
+      sessionId,
+      field,
+      answer,
+      liftName,
+      winterSportsId,
+      submittedAt: now.toISOString(),
+    },
+  }));
+  const verifyKey = { pk: 'VERIFY', sk: `WORLD#${worldId}#FIELD#${field}` };
+  const foundVerify = await client.send(new GetCommand({ TableName: tableName, Key: verifyKey }));
+  const verify = foundVerify.Item || { worldId, field, yesCount: 0, noCount: 0, unknownCount: 0 };
+  if (field === 'passes') {
+    verify.answerCount = verify.answerCount || {};
+    verify.answerCount[answer] = Number(verify.answerCount[answer] || 0) + 1;
+  } else if (answer === 'yes') verify.yesCount = Number(verify.yesCount || 0) + 1;
+  else if (answer === 'no') verify.noCount = Number(verify.noCount || 0) + 1;
+  else verify.unknownCount = Number(verify.unknownCount || 0) + 1;
+  if (previous && previous !== answer && answer !== 'unknown') {
+    verify.candidateAnswer = answer;
+    verify.candidateCount = 1;
+  } else if (answer !== 'unknown') {
+    if (verify.candidateAnswer === answer) verify.candidateCount = Number(verify.candidateCount || 0) + 1;
+    else {
+      verify.candidateAnswer = answer;
+      verify.candidateCount = 1;
+    }
+  }
+  verify.updatedAt = now.toISOString();
+  await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
+  if (answer !== 'unknown' && Number(verify.candidateCount || 0) >= 5 && verify.promotedAnswer !== answer) {
+    verify.promotedAnswer = answer;
+    verify.promotedAt = now.toISOString();
+    verify.candidateAnswer = null;
+    verify.candidateCount = 0;
+    await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
+    if (winterSportsId) {
+      const remove = field === 'passes' && answer === 'none';
+      const storedValue = field === 'passes'
+        ? (answer === 'none' ? null : [answer])
+        : answer === 'yes';
+      const set = ['#locked = :locked', '#src = :src', '#kind = :kind', '#at = :at', '#rowAt = :rowAt'];
+      if (!remove) set.push('#f = :v');
+      await client.send(new UpdateCommand({
+        TableName: process.env.RESORT_FACTS_TABLE || 'atlas-ResortFacts',
+        Key: { winterSportsId },
+        ConditionExpression: 'attribute_exists(winterSportsId)',
+        UpdateExpression: 'SET ' + set.join(', ') + (remove ? ' REMOVE #f' : ''),
+        ExpressionAttributeNames: {
+          '#f': field,
+          '#locked': field + 'Locked',
+          '#src': field + 'Source',
+          '#kind': field + 'SourceKind',
+          '#at': field + 'UpdatedAt',
+          '#rowAt': 'updatedAt',
+        },
+        ExpressionAttributeValues: {
+          ':locked': true,
+          ':src': 'crowdsourced',
+          ':kind': 'crowd',
+          ':at': now.toISOString(),
+          ':rowAt': now.toISOString(),
+          ...(!remove ? { ':v': storedValue } : {}),
+        },
+      })).catch((err) => {
+        if (err && err.name !== 'ConditionalCheckFailedException') throw err;
+      });
+    }
+    return { status: 200, body: { ok: true, promoted: true, answer } };
+  }
+  return { status: 204, body: null };
+}
+
+async function getVerification(query) {
+  const worldId = safeWorldId(query.worldId || query.world_id);
+  const field = String(query.field || '');
+  const validFields = new Set(['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier', 'passes']);
+  if (!worldId || !validFields.has(field)) {
+    return { status: 400, body: { ok: false, error: 'Invalid verification query' } };
+  }
+  const found = await client.send(new GetCommand({
+    TableName: tableName,
+    Key: { pk: 'VERIFY', sk: `WORLD#${worldId}#FIELD#${field}` },
+  }));
+  const item = found.Item || {};
+  return {
+    status: 200,
+    body: {
+      ok: true,
+      worldId,
+      field,
+      yesCount: Number(item.yesCount || 0),
+      noCount: Number(item.noCount || 0),
+      unknownCount: Number(item.unknownCount || 0),
+      answerCount: item.answerCount || {},
+      candidateAnswer: item.candidateAnswer || null,
+      candidateCount: Number(item.candidateCount || 0),
+      promotedAnswer: item.promotedAnswer || null,
+    },
+  };
+}
+
 async function recordRun(body, now = new Date()) {
   const worldId = safeWorldId(body.worldId || body.world_id);
   const sessionId = safeSessionId(body.sessionId || body.session_id);
@@ -173,9 +300,11 @@ async function handlePlayableRequest({ method, pathParts, query, body }) {
   if (method === 'GET' && pathParts.length === 2 && pathParts[1] === 'stats') {
     return getStats(String(query.period || 'all'));
   }
+  if (method === 'GET' && pathParts.length === 2 && pathParts[1] === 'verify') return getVerification(query);
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'start') return recordStart(body || {});
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'heartbeat') return heartbeat(body || {});
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'run') return recordRun(body || {});
+  if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'verify') return recordVerification(body || {});
   return null;
 }
 

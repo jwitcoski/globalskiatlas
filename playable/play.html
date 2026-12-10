@@ -206,6 +206,30 @@
       #radio-stations button:focus-visible { outline: 3px solid var(--tab); outline-offset: 2px; }
       #radio-stations small { display: block; opacity: .68; font-size: 15px; }
       #menu .mi.world-map { min-width: 44px; min-height: 44px; }
+      #lift-verification { position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(390px, calc(100% - 24px)); padding: 18px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 5px 5px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; pointer-events: auto; }
+      #lift-verification[hidden] { display: none; }
+      #lift-verification .tab { color: var(--ink); margin-bottom: 10px; font-weight: 800; }
+      #lift-verification h2 { margin: 0 28px 8px 0; font-size: 20px; line-height: 1.25; }
+      #lift-verification p { margin: 0 0 12px; line-height: 1.35; }
+      #lift-verification .close { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); font-size: 28px; cursor: pointer; }
+      #lift-verification .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      #lift-verification .answers button { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 15px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #lift-verification .close, #lift-verification .answers button { pointer-events: auto; }
+      #lift-verification .answers button.primary { background: var(--accent); }
+      #lift-verification .other-answer { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 2px; }
+      #lift-verification .other-answer[hidden] { display: none; }
+      #lift-verification .other-answer input { min-width: 0; min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 10px; font: 16px system-ui, Roboto, sans-serif; }
+      #lift-verification .other-answer button { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); padding: 8px 12px; font: 700 15px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #lift-verification .thanks { margin: 2px 0 0; font-weight: 800; color: #0f766e; }
+      #lift-verification .results { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; border-top: 1px solid #23303a33; padding-top: 8px; }
+      #lift-verification .results[hidden] { display: none; }
+      #lift-verification .results div { min-width: 0; border: 1px solid #23303a55; border-radius: 6px; background: #fff; padding: 5px 7px; text-align: center; }
+      #lift-verification .results b { display: block; color: #1a4d8c; font-size: 18px; }
+      #lift-verification .results span { display: block; overflow-wrap: anywhere; font-size: 12px; }
+      #lift-verification .question-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+      #lift-verification .question-actions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 13px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #lift-verification .question-actions button.leave { background: #eef4f7; }
+      #lift-verification:focus { outline: none; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
         #touch { display: block; }
@@ -265,6 +289,24 @@
         </div>
       </div>
     </div>
+
+    <section id="lift-verification" role="dialog" aria-modal="true" aria-labelledby="lift-verification-title" tabindex="-1" hidden>
+      <button type="button" class="close" aria-label="Close question">×</button>
+      <div class="tab">Global Ski Atlas</div>
+      <h2 id="lift-verification-title"></h2>
+      <p id="lift-verification-copy">Your answer helps verify ski-resort knowledge.</p>
+      <div class="answers" role="group" aria-label="Answer resort fact question">
+        <button type="button" class="primary" data-answer="yes">Yes</button>
+        <button type="button" data-answer="no">No</button>
+        <button type="button" data-answer="unknown">I don't know</button>
+      </div>
+      <div class="question-actions">
+        <button type="button" id="lift-already-answered">Already answered</button>
+        <button type="button" id="lift-leave-alone" class="leave">Leave me alone</button>
+      </div>
+      <p class="thanks" hidden>Thanks for contributing to Global Ski Atlas.</p>
+      <div class="results" aria-label="Current verification votes" hidden></div>
+    </section>
 
     <!-- Sidebar menu: icon rail on the left edge, with panels that open beside it. -->
     <nav id="menu" aria-label="Game menu">
@@ -439,6 +481,267 @@
           send("keyup", "KeyE");
         });
         document.getElementById("touch").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+      })();
+    </script>
+    <script>
+      (function () {
+        const params = new URLSearchParams(location.search);
+        const worldId = params.get("world") || "";
+        const card = document.getElementById("lift-verification");
+        const title = document.getElementById("lift-verification-title");
+        const copy = document.getElementById("lift-verification-copy");
+        const thanks = card.querySelector(".thanks");
+        const results = card.querySelector(".results");
+        const answers = card.querySelector(".answers");
+        const questionActions = card.querySelector(".question-actions");
+        let resortName = worldId ? worldId.replace(/[_-]+/g, " ") : "this ski area";
+        let liftName = "";
+        let rideId = "";
+        let winterSportsId = "";
+        let currentField = "night_skiing";
+        const booleanFacts = [
+          ["snowtubing", "snow tubing"],
+          ["ski_rentals", "ski rentals"],
+          ["ski_instructors", "ski instructors"],
+          ["night_skiing", "night skiing"],
+          ["terrain_park", "a terrain park"],
+          ["nordic", "nordic skiing"],
+          ["childcare", "childcare"],
+          ["snowmaking", "snowmaking"],
+          ["glacier", "glacier skiing"]
+        ];
+        const passNames = ["Epic", "Ikon", "Indy", "Mountain Collective", "Power Pass", "Nord Pass"];
+        const answeredKey = "gsa-answered-facts:" + worldId;
+        const leaveAloneKey = "gsa-lift-verification-opt-out";
+
+        function getAnsweredFields() {
+          try {
+            const value = JSON.parse(localStorage.getItem(answeredKey) || "[]");
+            return new Set(Array.isArray(value) ? value : []);
+          } catch (_) { return new Set(); }
+        }
+
+        function markAnsweredField(field) {
+          const answered = getAnsweredFields();
+          answered.add(field);
+          try { localStorage.setItem(answeredKey, JSON.stringify([...answered])); } catch (_) {}
+        }
+
+        fetch("./data/worlds.json")
+          .then(function (response) { return response.ok ? response.json() : []; })
+          .then(function (worlds) {
+            const world = worlds.find(function (item) { return item.id === worldId; });
+            if (world && world.name) resortName = world.name;
+            return fetch("/api/wiki/index")
+              .then(function (response) { return response.ok ? response.json() : null; })
+              .then(function (index) {
+                const wanted = resortName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+                const page = (index?.pages || []).find(function (item) {
+                  const names = [item.title, item.englishName].filter(Boolean);
+                  return names.some(function (name) {
+                    return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === wanted;
+                  });
+                });
+                if (page?.winterSportsId) winterSportsId = String(page.winterSportsId);
+              })
+              .catch(function () {});
+          })
+          .catch(function () {});
+
+        function showVerificationResults(data) {
+          results.replaceChildren();
+          const entries = currentField === "passes"
+            ? Object.entries(data.answerCount || {})
+            : [["Yes", data.yesCount], ["No", data.noCount], ["I don't know", data.unknownCount]];
+          entries.sort(function (a, b) {
+            return Number(b[1] || 0) - Number(a[1] || 0) || String(a[0]).localeCompare(String(b[0]));
+          }).forEach(function (entry) {
+            const item = document.createElement("div");
+            const count = document.createElement("b");
+            count.textContent = String(entry[1] || 0);
+            const label = document.createElement("span");
+            label.textContent = String(entry[0]);
+            item.append(count, label);
+            results.appendChild(item);
+          });
+          results.hidden = entries.length === 0;
+        }
+
+        function promptForLift() {
+          if (!card.hidden) return;
+          try {
+            if (localStorage.getItem(leaveAloneKey) === "true") return;
+          } catch (_) {}
+          const prompt = document.getElementById("prompt");
+          const text = prompt ? prompt.textContent.replace(/\s+/g, " ").trim() : "";
+          if (!worldId || !/ride/i.test(text) || !/up/i.test(text)) return;
+          const b = prompt.querySelector("b");
+          liftName = b ? b.textContent.trim() : "";
+          rideId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
+          let rideCount = 0;
+          try { rideCount = Number(localStorage.getItem("gsa-lift-verification-count") || "0"); } catch (_) {}
+          const facts = booleanFacts.map(function (fact) { return fact[0]; }).concat(["passes"]);
+          const answered = getAnsweredFields();
+          let factIndex = -1;
+          const startIndex = rideCount % facts.length;
+          for (let offset = 0; offset < facts.length; offset++) {
+            const index = (startIndex + offset) % facts.length;
+            if (!answered.has(facts[index])) {
+              factIndex = index;
+              break;
+            }
+          }
+          if (factIndex < 0) return;
+          try { localStorage.setItem("gsa-lift-verification-count", String(rideCount + 1)); } catch (_) {}
+          answers.replaceChildren();
+          if (factIndex < booleanFacts.length) {
+            const fact = booleanFacts[factIndex];
+            currentField = fact[0];
+            title.textContent = "Does " + resortName + " have " + fact[1] + "?";
+            [["yes", "Yes", "primary"], ["no", "No", ""], ["unknown", "I don't know", ""]].forEach(function (item) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.dataset.answer = item[0];
+              if (item[2]) button.className = item[2];
+              button.textContent = item[1];
+              answers.appendChild(button);
+            });
+          } else {
+            currentField = "passes";
+            title.textContent = "Which megapass is accepted at " + resortName + "?";
+            passNames.concat(["none", "other"]).forEach(function (passName) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.dataset.answer = passName;
+              button.textContent = passName === "none" ? "None" : passName === "other" ? "Other" : passName;
+              answers.appendChild(button);
+            });
+            const other = document.createElement("div");
+            other.className = "other-answer";
+            other.hidden = true;
+            const input = document.createElement("input");
+            input.type = "text";
+            input.maxLength = 80;
+            input.placeholder = "Type pass name";
+            input.setAttribute("aria-label", "Other pass name");
+            const submit = document.createElement("button");
+            submit.type = "button";
+            submit.textContent = "Submit";
+            submit.dataset.answer = "__other_submit";
+            other.append(input, submit);
+            answers.appendChild(other);
+          }
+          copy.hidden = false;
+          thanks.hidden = true;
+          results.hidden = true;
+          results.replaceChildren();
+          questionActions.hidden = false;
+          card.hidden = false;
+          card.focus();
+          if (typeof gtag === "function") {
+            gtag("event", "lift_verification_prompt", {
+              world_id: worldId,
+              lift_name: liftName,
+              field: currentField
+            });
+          }
+        }
+
+        window.addEventListener("keydown", function (event) {
+          if (event.code === "KeyE" && !event.repeat) promptForLift();
+        }, true);
+        document.getElementById("prompt").addEventListener("pointerdown", promptForLift);
+
+        card.querySelector(".close").addEventListener("click", function () {
+          card.hidden = true;
+        });
+        card.querySelector("#lift-already-answered").addEventListener("click", function () {
+          markAnsweredField(currentField);
+          if (typeof gtag === "function") {
+            gtag("event", "lift_verification_already_answered", {
+              world_id: worldId,
+              lift_name: liftName,
+              field: currentField
+            });
+          }
+          copy.hidden = true;
+          answers.replaceChildren();
+          questionActions.hidden = true;
+          results.hidden = true;
+          thanks.textContent = "This question was already answered. You can ask others too.";
+          thanks.hidden = false;
+          window.setTimeout(function () {
+            thanks.textContent = "Thanks for contributing to Global Ski Atlas.";
+            card.hidden = true;
+          }, 2400);
+        });
+        card.querySelector("#lift-leave-alone").addEventListener("click", function () {
+          try { localStorage.setItem(leaveAloneKey, "true"); } catch (_) {}
+          if (typeof gtag === "function") {
+            gtag("event", "lift_verification_leave_alone", {
+              world_id: worldId,
+              lift_name: liftName,
+              field: currentField
+            });
+          }
+          card.hidden = true;
+        });
+
+        answers.addEventListener("click", function (event) {
+          const button = event.target.closest("[data-answer]");
+          if (!button) return;
+          let answer = button.dataset.answer;
+          if (answer === "other") {
+            const other = answers.querySelector(".other-answer");
+            other.hidden = false;
+            other.querySelector("input").focus();
+            return;
+          }
+          if (answer === "__other_submit") {
+            const input = answers.querySelector(".other-answer input");
+            answer = input.value.trim();
+            if (!answer) {
+              input.focus();
+              return;
+            }
+          }
+          if (typeof gtag === "function") {
+            gtag("event", "lift_verification_answer", {
+              world_id: worldId,
+              lift_name: liftName,
+              field: currentField,
+              answer: answer
+            });
+          }
+          markAnsweredField(currentField);
+          let sessionId = "";
+          try { sessionId = sessionStorage.getItem("gsa-playable-session") || ""; } catch (_) {}
+          fetch("/api/playable/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              worldId: worldId,
+              sessionId: sessionId,
+              rideId: rideId,
+              liftName: liftName,
+              winterSportsId: winterSportsId,
+              field: currentField,
+              answer: answer
+            }),
+            keepalive: true
+          }).then(function (response) { return response.ok ? response.json().catch(function () { return {}; }) : {}; })
+            .then(function () {
+              return fetch("/api/playable/verify?worldId=" + encodeURIComponent(worldId) + "&field=" + encodeURIComponent(currentField), { cache: "no-store" });
+            })
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .then(function (data) { if (data) showVerificationResults(data); })
+            .catch(function () {});
+          copy.hidden = true;
+          answers.replaceChildren();
+          questionActions.hidden = true;
+          thanks.hidden = false;
+          window.setTimeout(function () { card.hidden = true; }, 1800);
+        });
       })();
     </script>
     <script>

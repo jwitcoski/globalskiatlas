@@ -495,6 +495,21 @@ app.get('/api/playable/stats', async (req, res) => {
   }
 });
 
+app.get('/api/playable/verify', async (req, res) => {
+  try {
+    const result = await playableStats.getVerification(
+      req.query.worldId || req.query.world_id,
+      req.query.field
+    );
+    if (!result.ok) return res.status(400).json(result);
+    res.set('Cache-Control', 'no-store');
+    res.json(result);
+  } catch (err) {
+    console.error('GET playable/verify', err);
+    res.status(500).json({ error: 'Playable verification unavailable' });
+  }
+});
+
 app.post('/api/playable/start', rateLimitByIp('playableStart', 60), async (req, res) => {
   try {
     const result = await playableStats.recordStart(
@@ -521,6 +536,29 @@ app.post('/api/playable/heartbeat', rateLimitByIp('playableHeartbeat', 240), asy
   } catch (err) {
     console.error('POST playable/heartbeat', err);
     res.status(500).json({ error: 'Could not record playable activity' });
+  }
+});
+
+app.post('/api/playable/verify', rateLimitByIp('playableVerify', 120), async (req, res) => {
+  try {
+    const result = await playableStats.recordVerification(
+      req.body?.worldId || req.body?.world_id,
+      req.body?.sessionId || req.body?.session_id,
+      {
+        field: req.body?.field,
+        answer: req.body?.answer,
+        liftName: req.body?.liftName || req.body?.lift_name,
+        rideId: req.body?.rideId || req.body?.ride_id,
+        winterSportsId: req.body?.winterSportsId || req.body?.winterSports_id,
+      }
+    );
+    if (!result.ok) return res.status(400).json(result);
+    if (result.duplicate) return res.json({ ok: true, duplicate: true });
+    if (result.promoted) return res.json({ ok: true, promoted: true, answer: result.answer });
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST playable/verify', err);
+    res.status(500).json({ error: 'Could not record lift verification' });
   }
 });
 
