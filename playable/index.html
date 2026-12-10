@@ -90,6 +90,7 @@
       #head h1 { margin: 0 0 4px; font: 28px "Patrick Hand SC", cursive; line-height: 1.1; }
       #head .intro { margin: 0 0 10px; font-size: 17px; line-height: 1.25; }
       #head p { margin: 0 0 8px; font-size: 18px; }
+      #count { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: #1a4d8c; }
       #wiki-links { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
       #wiki-links a { color: #1a4d8c; }
       #search { width: 100%; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 8px; font: 18px "Patrick Hand", cursive; background: #fff; }
@@ -134,6 +135,7 @@
       <div class="tab">Choose a mountain</div>
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
+      <p id="count">Loading playable ski areas…</p>
       <input id="search" type="search" placeholder="Search resorts…" autocomplete="off" aria-label="Search resorts" />
       <div id="activity-toolbar">
         <nav id="activity-tabs" aria-label="Playable resort activity period">
@@ -233,6 +235,7 @@
       });
 
       function init(worlds, wikiByName) {
+        $("count").textContent = `${worlds.length.toLocaleString()} playable ski area${worlds.length === 1 ? "" : "s"} available`;
         const map = new maplibregl.Map({
           container: "map",
           style: "https://api.maptiler.com/maps/winter-v4/style.json?key=0P06ORgY8WvmMOnPr0p2",
