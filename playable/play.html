@@ -70,15 +70,13 @@
         runMetrics.largestJumpMeters = Math.max(runMetrics.largestJumpMeters, Number(detail.distance) || 0, Number(detail.height) || 0);
         runMetrics.longestAirSeconds = Math.max(runMetrics.longestAirSeconds, Number(detail.time) || 0);
       });
-      const trailName = document.getElementById("run-name");
-      if (trailName) {
-        const observeTrail = () => {
-          const name = trailName.textContent.trim();
-          if (runStarted && name) skiedTrails.add(name);
-        };
-        observeTrail();
-        new MutationObserver(observeTrail).observe(trailName, { childList: true, characterData: true, subtree: true });
-      }
+      window.addEventListener("gsa-game-trail", (event) => {
+        if (!runStarted) return;
+        const detail = event.detail || {};
+        const name = String(detail.name || "").trim();
+        if (name) skiedTrails.add(name);
+        runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
+      });
       let metricLast = performance.now();
       window.setInterval(() => {
         if (!runStarted) return;
