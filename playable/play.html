@@ -15,10 +15,34 @@
       if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "ride" });
     </script>
     <script>
+      function playableSessionId() {
+        try {
+          let id = sessionStorage.getItem("gsa-playable-session");
+          if (!id) {
+            id = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
+            sessionStorage.setItem("gsa-playable-session", id);
+          }
+          return id;
+        } catch (_) { return "page-" + Date.now(); }
+      }
+      function playableActivity(action) {
+        const world = new URLSearchParams(location.search).get("world") || "";
+        if (!world) return;
+        fetch(`/api/playable/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ worldId: world, surface: "ride", sessionId: playableSessionId() }),
+          keepalive: action === "heartbeat",
+        }).catch(() => {});
+      }
       document.addEventListener("click", function (e) {
         if (!e.target.closest("#begin")) return;
         gtag("event", "playable_start", { world_id: new URLSearchParams(location.search).get("world") || "" });
+        playableActivity("start");
       });
+      window.setInterval(() => {
+        if (!document.hidden) playableActivity("heartbeat");
+      }, 60000);
     </script>
     <!-- Travelpayouts affiliate -->
     <script data-cmp-ab="2">

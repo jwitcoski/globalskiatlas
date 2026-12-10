@@ -93,9 +93,16 @@
       #wiki-links { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
       #wiki-links a { color: #1a4d8c; }
       #search { width: 100%; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 8px; font: 18px "Patrick Hand", cursive; background: #fff; }
+      #activity-toolbar { display: grid; grid-template-columns: 1fr; gap: 6px; margin: 8px 0 2px; }
+      #activity-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+      #activity-tabs button { min-height: 44px; padding: 4px 2px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; color: var(--ink); font: 16px "Patrick Hand SC", cursive; cursor: pointer; }
+      #activity-tabs button[aria-selected="true"] { background: var(--accent); }
+      #activity-status { min-height: 18px; margin: 0; font-size: 14px; opacity: 0.72; }
       #list { margin: 8px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
       #list li { display: flex; align-items: flex-start; gap: 4px; }
       #list li button { display: block; flex: 1; text-align: left; border: 0; background: none; padding: 5px 6px; border-radius: 6px; font: 18px "Patrick Hand", cursive; color: var(--ink); cursor: pointer; }
+      #list li .activity-count { flex: 0 0 auto; min-width: 44px; margin: 5px 2px; padding: 3px 5px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; text-align: center; font-size: 15px; }
+      #list li .live-count { background: #d7eee8; }
       #list li button:hover, #list li button.on { background: #e8f1fb; }
       #list li a.wiki { flex: 0 0 auto; margin-top: 6px; padding: 4px 6px; min-height: 44px; min-width: 44px; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; color: #1a4d8c; text-decoration: none; border-radius: 6px; }
       #list li a.wiki:hover { background: #e8f1fb; text-decoration: underline; }
@@ -121,16 +128,16 @@
       <div class="tab">Choose a mountain</div>
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
-      <nav id="wiki-links" aria-label="Resort wiki pages">
-        <a href="/wiki/resort.html?page=montage-mountain-ski-area-pennsylvania">Montage Mountain</a> ·
-        <a href="/wiki/resort.html?page=kvitfjell-oppland">Kvitfjell</a> ·
-        <a href="/wiki/resort.html?page=pal-arinsal-la-massana">Pal-Arinsal</a> ·
-        <a href="/wiki/resort.html?page=perisher-new-south-wales">Perisher</a> ·
-        <a href="/wiki/resort.html?page=snow-king-mountain-wyoming">Snow King Mountain</a> ·
-        <a href="/wiki/resort.html?page=vogel-bohinj">Vogel</a>
-      </nav>
-      <p id="count"></p>
       <input id="search" type="search" placeholder="Search resorts…" autocomplete="off" aria-label="Search resorts" />
+      <div id="activity-toolbar">
+        <nav id="activity-tabs" aria-label="Playable resort activity period">
+          <button type="button" data-period="now" aria-selected="false">Now</button>
+          <button type="button" data-period="day" aria-selected="false">Day</button>
+          <button type="button" data-period="month" aria-selected="false">Month</button>
+          <button type="button" data-period="all" aria-selected="true">All time</button>
+        </nav>
+        <p id="activity-status">Loading activity…</p>
+      </div>
       <ul id="list"></ul>
     </section>
 
@@ -213,10 +220,9 @@
       });
 
       function init(worlds, wikiByName) {
-        $("count").textContent = `${worlds.length.toLocaleString()} playable resort${worlds.length === 1 ? "" : "s"}`;
         const map = new maplibregl.Map({
           container: "map",
-          style: "https://tiles.openfreemap.org/styles/liberty",
+          style: "https://api.maptiler.com/maps/winter-v4/style.json?key=0P06ORgY8WvmMOnPr0p2",
           center: [0, 25],
           zoom: 1.6,
           minZoom: 1,
@@ -227,6 +233,8 @@
         const byKey = new Map(worlds.map((w) => [w.id, w]));
         let selected = null;
         let marker = null;
+        let activity = { resorts: [], playingNow: 0 };
+        let activityPeriod = "all";
 
         function select(w, fly = true) {
           selected = w;
@@ -264,7 +272,7 @@
               type: "FeatureCollection",
               features: worlds.map((w) => ({
                 type: "Feature",
-                properties: { id: w.id },
+                properties: { id: w.id, plays: 0, playingNow: 0 },
                 geometry: { type: "Point", coordinates: [w.lon, w.lat] },
               })),
             },
@@ -305,6 +313,7 @@
             map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
             map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
           }
+          refreshActivitySource();
         });
         map.on("click", (e) => {
           if (map.getLayer("points") && map.queryRenderedFeatures(e.point, { layers: ["points", "clusters"] }).length) return;
@@ -314,11 +323,67 @@
           for (const b of $("list").querySelectorAll("button")) b.classList.remove("on");
         });
 
+        const activityByWorld = () => new Map(activity.resorts.map((row) => [row.worldId, row]));
+
+        function refreshActivitySource() {
+          const source = map.getSource("resorts");
+          if (!source) return;
+          const rows = activityByWorld();
+          source.setData({
+            type: "FeatureCollection",
+            features: worlds.map((w) => {
+              const row = rows.get(w.id);
+              return {
+                type: "Feature",
+                properties: {
+                  id: w.id,
+                  plays: row?.plays || 0,
+                  playingNow: row?.playingNow || 0,
+                },
+                geometry: { type: "Point", coordinates: [w.lon, w.lat] },
+              };
+            }),
+          });
+        }
+
+        async function loadActivity(period = "all") {
+          activityPeriod = period;
+          $("activity-status").textContent = "Loading activity…";
+          try {
+            const periodParam = period === "now" ? "all" : period;
+            const response = await fetch(`/api/playable/stats?period=${encodeURIComponent(periodParam)}`, { cache: "no-store" });
+            if (!response.ok) throw new Error(`Stats request failed: ${response.status}`);
+            activity = await response.json();
+            if (period === "now") {
+              activity.resorts = activity.resorts
+                .filter((row) => row.playingNow > 0)
+                .sort((a, b) => b.playingNow - a.playingNow || b.plays - a.plays);
+            }
+            const periodLabel = period === "now" ? "playing now" : period === "day" ? "today" : period === "month" ? "this month" : "all time";
+            $("activity-status").textContent = `${activity.resorts.length.toLocaleString()} resort${activity.resorts.length === 1 ? "" : "s"} · ${periodLabel}`;
+          } catch (_) {
+            activity = { resorts: [], playingNow: 0 };
+            $("activity-status").textContent = "Activity unavailable";
+          }
+          refreshActivitySource();
+          renderList($("search").value);
+        }
+
         const renderList = (q = "") => {
           const needle = q.trim().toLowerCase();
-          const hits = worlds
-            .filter((w) => !needle || `${w.name} ${w.subtitle}`.toLowerCase().includes(needle))
-            .sort((a, b) => b.lifts + b.runs - (a.lifts + a.runs));
+          const rows = activityByWorld();
+          let hits = worlds.filter((w) => !needle || `${w.name} ${w.subtitle}`.toLowerCase().includes(needle));
+          if (activityPeriod === "now") {
+            const liveWorldIds = new Set(activity.resorts.map((row) => row.worldId));
+            hits = hits.filter((w) => liveWorldIds.has(w.id));
+            hits.sort((a, b) => (rows.get(b.id)?.playingNow || 0) - (rows.get(a.id)?.playingNow || 0));
+          } else if (activity.resorts.length) {
+            const playedWorldIds = new Set(activity.resorts.map((row) => row.worldId));
+            hits = hits.filter((w) => playedWorldIds.has(w.id));
+            hits.sort((a, b) => (rows.get(b.id)?.plays || 0) - (rows.get(a.id)?.plays || 0));
+          } else {
+            hits.sort((a, b) => b.lifts + b.runs - (a.lifts + a.runs));
+          }
           $("list").replaceChildren(
             ...hits.slice(0, 80).map((w) => {
               const li = document.createElement("li");
@@ -327,10 +392,18 @@
               b.className = selected?.id === w.id ? "on" : "";
               b.textContent = w.name;
               const s = document.createElement("small");
-              s.textContent = w.subtitle || "";
+              const row = rows.get(w.id);
+              s.textContent = activityPeriod === "now"
+                ? `${row?.playingNow || 0} playing now`
+                : `${row?.plays || 0} plays${row?.playingNow ? ` · ${row.playingNow} playing` : ""}`;
               b.append(s);
               b.addEventListener("click", () => select(w));
               li.append(b);
+              const count = document.createElement("span");
+              count.className = `activity-count${activityPeriod === "now" || row?.playingNow ? " live-count" : ""}`;
+              count.textContent = activityPeriod === "now" ? String(row?.playingNow || 0) : String(row?.plays || 0);
+              count.setAttribute("aria-label", activityPeriod === "now" ? "Playing now" : "Plays");
+              li.append(count);
               const wikiHref = wikiHrefFor(w, wikiByName);
               if (wikiHref) {
                 const a = document.createElement("a");
@@ -345,8 +418,17 @@
             })
           );
         };
-        renderList();
+        for (const button of $("activity-tabs").querySelectorAll("button")) {
+          button.addEventListener("click", () => {
+            $("activity-tabs").querySelectorAll("button").forEach((tab) => tab.setAttribute("aria-selected", String(tab === button)));
+            loadActivity(button.dataset.period);
+          });
+        }
         $("search").addEventListener("input", (e) => renderList(e.target.value));
+        loadActivity("all");
+        window.setInterval(() => {
+          if (activityPeriod === "now" || document.visibilityState === "visible") loadActivity(activityPeriod);
+        }, 30000);
 
         const bounds = new maplibregl.LngLatBounds();
         worlds.forEach((w) => bounds.extend([w.lon, w.lat]));

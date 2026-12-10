@@ -54,6 +54,7 @@ const isCognitoConfigured = !!(cognito.userPoolId && cognito.clientId);
 
 // --- Wiki store (DynamoDB if DYNAMODB_TABLE_PREFIX set, else in-memory) ------
 const wikiStore = require('./lib/wiki-store');
+const playableStats = require('./lib/playable-stats');
 
 // --- JWT validation ----------------------------------------------------------
 let jwtValidator = null;
@@ -481,6 +482,46 @@ app.get('/api/iceberg-stats', (req, res) => {
     sample_resorts: [],
     message: 'Stats appear when deployed with IcebergStatsBucket and iceberg-stats/latest.json in S3 (from query_iceberg.py --json).',
   });
+});
+
+app.get('/api/playable/stats', async (req, res) => {
+  try {
+    const stats = await playableStats.getStats(String(req.query.period || 'all'));
+    res.set('Cache-Control', 'no-store');
+    res.json(stats);
+  } catch (err) {
+    console.error('GET playable/stats', err);
+    res.status(500).json({ error: 'Playable stats unavailable' });
+  }
+});
+
+app.post('/api/playable/start', rateLimitByIp('playableStart', 60), async (req, res) => {
+  try {
+    const result = await playableStats.recordStart(
+      req.body?.worldId || req.body?.world_id,
+      req.body?.surface,
+      req.body?.sessionId || req.body?.session_id
+    );
+    if (!result.ok) return res.status(400).json(result);
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST playable/start', err);
+    res.status(500).json({ error: 'Could not record playable start' });
+  }
+});
+
+app.post('/api/playable/heartbeat', rateLimitByIp('playableHeartbeat', 240), async (req, res) => {
+  try {
+    const result = await playableStats.heartbeat(
+      req.body?.worldId || req.body?.world_id,
+      req.body?.sessionId || req.body?.session_id
+    );
+    if (!result.ok) return res.status(400).json(result);
+    res.status(204).end();
+  } catch (err) {
+    console.error('POST playable/heartbeat', err);
+    res.status(500).json({ error: 'Could not record playable activity' });
+  }
 });
 
 // Drive-time isochrones proxy (Valhalla supports 1h, 2h, 4h; no API key)

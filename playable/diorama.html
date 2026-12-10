@@ -14,6 +14,30 @@
       });
       if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "diorama" });
     </script>
+    <script>
+      (function () {
+        const world = new URLSearchParams(location.search).get("world") || "";
+        if (!world) return;
+        let sessionId;
+        try {
+          sessionId = sessionStorage.getItem("gsa-playable-session");
+          if (!sessionId) {
+            sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
+            sessionStorage.setItem("gsa-playable-session", sessionId);
+          }
+        } catch (_) { sessionId = "page-" + Date.now(); }
+        const activity = (action) => fetch(`/api/playable/${action}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ worldId: world, surface: "diorama", sessionId }),
+          keepalive: action === "heartbeat",
+        }).catch(() => {});
+        activity("start");
+        window.setInterval(() => {
+          if (!document.hidden) activity("heartbeat");
+        }, 60000);
+      })();
+    </script>
     <!-- Travelpayouts affiliate -->
     <script data-cmp-ab="2">
       (function () {

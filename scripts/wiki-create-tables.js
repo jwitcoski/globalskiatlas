@@ -5,7 +5,7 @@
  *
  * Env: AWS_REGION, DYNAMODB_TABLE_PREFIX (default ywiki), optionally AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY.
  */
-const { DynamoDBClient, CreateTableCommand, DescribeTableCommand } = require('@aws-sdk/client-dynamodb');
+const { DynamoDBClient, CreateTableCommand, DescribeTableCommand, UpdateTimeToLiveCommand } = require('@aws-sdk/client-dynamodb');
 
 const prefix = process.env.DYNAMODB_TABLE_PREFIX || 'ywiki';
 const region = process.env.AWS_REGION || process.env.region || 'us-east-1';
@@ -15,6 +15,7 @@ const tableNames = {
   pages: `${prefix}-WikiPages`,
   revisions: `${prefix}-WikiRevisions`,
   comments: `${prefix}-WikiComments`,
+  playableStats: `${prefix}-PlayableStats`,
 };
 
 async function tableExists(name) {
@@ -100,6 +101,37 @@ async function createCommentsTable() {
   console.log('Created table:', name);
 }
 
+async function createPlayableStatsTable() {
+  const name = tableNames.playableStats;
+  if (await tableExists(name)) {
+    console.log('Table already exists:', name);
+    await enablePlayableStatsTtl(name);
+    return;
+  }
+  await client.send(new CreateTableCommand({
+    TableName: name,
+    BillingMode: 'PAY_PER_REQUEST',
+    AttributeDefinitions: [
+      { AttributeName: 'pk', AttributeType: 'S' },
+      { AttributeName: 'sk', AttributeType: 'S' },
+    ],
+    KeySchema: [
+      { AttributeName: 'pk', KeyType: 'HASH' },
+      { AttributeName: 'sk', KeyType: 'RANGE' },
+    ],
+  }));
+  console.log('Created table:', name);
+  await enablePlayableStatsTtl(name);
+}
+
+async function enablePlayableStatsTtl(name) {
+  await client.send(new UpdateTimeToLiveCommand({
+    TableName: name,
+    TimeToLiveSpecification: { Enabled: true, AttributeName: 'expiresAt' },
+  }));
+  console.log('Enabled TTL:', name);
+}
+
 async function main() {
   const args = process.argv.slice(2);
   for (let i = 0; i < args.length; i++) {
@@ -108,13 +140,15 @@ async function main() {
       tableNames.pages = p + '-WikiPages';
       tableNames.revisions = p + '-WikiRevisions';
       tableNames.comments = p + '-WikiComments';
+      tableNames.playableStats = p + '-PlayableStats';
     }
   }
   console.log('Region:', region);
-  console.log('Tables:', tableNames.pages, tableNames.revisions, tableNames.comments);
+  console.log('Tables:', tableNames.pages, tableNames.revisions, tableNames.comments, tableNames.playableStats);
   await createPagesTable();
   await createRevisionsTable();
   await createCommentsTable();
+  await createPlayableStatsTable();
   console.log('Done.');
 }
 

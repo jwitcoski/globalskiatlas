@@ -6,7 +6,7 @@ Parameters:
   DynamoDBTablePrefix:
     Type: String
     Default: atlas
-    Description: Prefix for wiki DynamoDB tables (atlas-WikiPages, atlas-WikiRevisions, atlas-WikiComments)
+    Description: Prefix for DynamoDB tables (atlas-WikiPages, atlas-WikiRevisions, atlas-WikiComments, atlas-PlayableStats)
   CognitoUserPoolId:
     Type: String
     Default: ''
@@ -35,6 +35,25 @@ Globals:
     MemorySize: 256
 
 Resources:
+  PlayableStatsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub '${DynamoDBTablePrefix}-PlayableStats'
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: expiresAt
+        Enabled: true
+
   WikiApi:
     Type: AWS::Serverless::HttpApi
     Properties:
@@ -73,6 +92,8 @@ Resources:
             TableName: !Sub '${DynamoDBTablePrefix}-WikiComments'
         - DynamoDBCrudPolicy:
             TableName: !Sub '${DynamoDBTablePrefix}-ResortFacts'
+        - DynamoDBCrudPolicy:
+            TableName: !Sub '${DynamoDBTablePrefix}-PlayableStats'
       Events:
         WikiApiRoot:
           Type: HttpApi
