@@ -24,5 +24,7 @@ assert.ok(dioramaPage.includes('data-clay-trail-scheme="japanese"'), "Diorama Ja
 assert.ok(dioramaPage.includes("gsa-diff-scheme"), "Diorama trail scheme persistence is missing");
 assert.ok(dioramaPage.includes('data-dio-unit="metric"'), "Diorama metric unit control is missing");
 assert.ok(dioramaPage.includes('data-dio-unit="imperial"'), "Diorama American unit control is missing");
+assert.ok(read("playable/index.html").includes('data-playable-unit="metric"'), "Playable index metric unit control is missing");
+assert.ok(read("playable/index.html").includes('data-playable-unit="imperial"'), "Playable index US/feet unit control is missing");
 
 console.log("playable-attribution-check: ok");

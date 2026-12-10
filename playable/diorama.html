@@ -214,9 +214,11 @@
           const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
           let node;
           while ((node = walker.nextNode())) {
+            if (node.parentElement?.closest("script, style, textarea")) continue;
             if (!originalText.has(node)) originalText.set(node, node.textContent);
             const metricText = originalText.get(node);
-            node.textContent = unit === "imperial" ? convertText(metricText) : metricText;
+            const nextText = unit === "imperial" ? convertText(metricText) : metricText;
+            if (node.textContent !== nextText) node.textContent = nextText;
           }
         }
 
@@ -238,8 +240,14 @@
           button.addEventListener("click", () => setUnits(button.dataset.dioUnit, true));
         });
 
+        let unitReapplyScheduled = false;
         const textObserver = new MutationObserver(() => {
-          if (document.body.dataset.measurementUnit === "imperial") applyUnits("imperial");
+          if (document.body.dataset.measurementUnit !== "imperial" || unitReapplyScheduled) return;
+          unitReapplyScheduled = true;
+          queueMicrotask(() => {
+            unitReapplyScheduled = false;
+            if (document.body.dataset.measurementUnit === "imperial") applyUnits("imperial");
+          });
         });
         textObserver.observe(document.body, { childList: true, characterData: true, subtree: true });
         document.addEventListener("gsa-trail-scheme-change", (event) => {

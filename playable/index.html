@@ -91,6 +91,9 @@
       #head .intro { margin: 0 0 10px; font-size: 17px; line-height: 1.25; }
       #head p { margin: 0 0 8px; font-size: 18px; }
       #count { margin: 0 0 8px; font-size: 16px; font-weight: bold; color: #1a4d8c; }
+      .playable-unit-switch { display: inline-flex; gap: 2px; margin: 0 0 8px; padding: 3px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; }
+      .playable-unit-switch button { min-width: 44px; height: 44px; border: 0; border-radius: 999px; background: transparent; color: var(--ink); cursor: pointer; font: 16px "Patrick Hand SC", cursive; }
+      .playable-unit-switch button[aria-pressed="true"] { background: #1a4d8c; color: #fff; }
       #wiki-links { margin: 0 0 10px; font-size: 15px; line-height: 1.45; }
       #wiki-links a { color: #1a4d8c; }
       #search { width: 100%; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 8px; font: 18px "Patrick Hand", cursive; background: #fff; }
@@ -136,6 +139,10 @@
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
       <p id="count">Loading playable ski areas…</p>
+      <div class="playable-unit-switch" role="group" aria-label="Measurement units">
+        <button type="button" data-playable-unit="metric" aria-label="Metric measurements" aria-pressed="true">m / km</button>
+        <button type="button" data-playable-unit="imperial" aria-label="US and feet measurements" aria-pressed="false">ft / mi</button>
+      </div>
       <input id="search" type="search" placeholder="Search resorts…" autocomplete="off" aria-label="Search resorts" />
       <div id="activity-toolbar">
         <nav id="activity-tabs" aria-label="Playable resort activity period">
@@ -172,6 +179,65 @@
     <p id="credit"></p>
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script>
+      (function () {
+        const units = ["metric", "imperial"];
+        const originalText = new WeakMap();
+
+        function loadUnit() {
+          try {
+            const stored = localStorage.getItem("gsa-dio-units");
+            if (units.includes(stored)) return stored;
+          } catch (_) {}
+          return "metric";
+        }
+
+        function convertText(text) {
+          return text
+            .replace(/([+-]?\d[\d,.]*)\s*km\/h\b/g, (_, value) => {
+              const kmh = Number(value.replace(/,/g, ""));
+              return Number.isFinite(kmh) ? `${Math.round(kmh * 0.621371).toLocaleString()} mph` : `${value} km/h`;
+            })
+            .replace(/([+-]?\d[\d,.]*)\s*km\b/g, (_, value) => {
+              const km = Number(value.replace(/,/g, ""));
+              return Number.isFinite(km) ? `${Math.round(km * 0.621371).toLocaleString()} mi` : `${value} km`;
+            })
+            .replace(/([+-]?\d[\d,.]*)\s*m\b/g, (_, value) => {
+              const metres = Number(value.replace(/,/g, ""));
+              return Number.isFinite(metres) ? `${Math.round(metres * 3.28084).toLocaleString()} ft` : `${value} m`;
+            });
+        }
+
+        function applyUnit(unit) {
+          if (!units.includes(unit)) return;
+          document.body.dataset.measurementUnit = unit;
+          document.querySelectorAll("[data-playable-unit]").forEach((button) => {
+            button.setAttribute("aria-pressed", button.dataset.playableUnit === unit ? "true" : "false");
+          });
+          const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (node.parentElement?.closest("script, style, textarea")) continue;
+            if (!originalText.has(node)) originalText.set(node, node.textContent);
+            const metricText = originalText.get(node);
+            const nextText = unit === "imperial" ? convertText(metricText) : metricText;
+            if (node.textContent !== nextText) node.textContent = nextText;
+          }
+        }
+
+        function setUnit(unit) {
+          if (!units.includes(unit)) return;
+          try { localStorage.setItem("gsa-dio-units", unit); } catch (_) {}
+          applyUnit(unit);
+          gtag("event", "map_measurement_change", { measurement_unit: unit, surface: "playable-index" });
+        }
+
+        applyUnit(loadUnit());
+        document.querySelectorAll("[data-playable-unit]").forEach((button) => {
+          button.addEventListener("click", () => setUnit(button.dataset.playableUnit));
+        });
+      })();
+    </script>
     <script>
       const $ = (id) => document.getElementById(id);
       const params = new URLSearchParams(location.search);
