@@ -50,13 +50,10 @@
       let walking = false;
       let movingForward = false;
       let running = false;
-      let jumpTakeoff = null;
-      let jumpPeak = null;
       let runStarted = false;
       let runStartedAt = 0;
       const skiedTrails = new Set();
       let previousAltitude = null;
-      let jumpAirStarted = null;
       const heldKeys = new Set();
       window.addEventListener("keydown", (e) => {
         heldKeys.add(e.code);
@@ -64,18 +61,15 @@
       });
       window.addEventListener("keyup", (e) => heldKeys.delete(e.code));
       window.addEventListener("blur", () => heldKeys.clear());
-      const toast = document.getElementById("toast");
-      let lastCrashToast = "";
-      if (toast) {
-        new MutationObserver(() => {
-          if (!runStarted) return;
-          const text = toast.textContent.toLowerCase();
-          if (text !== lastCrashToast && /(crash|crunch|tree|hard landing|sideways landing)/.test(text)) {
-            runMetrics.crashCount++;
-            lastCrashToast = text;
-          }
-        }).observe(toast, { childList: true, characterData: true, subtree: true });
-      }
+      window.addEventListener("gsa-game-crash", () => {
+        if (runStarted) runMetrics.crashCount++;
+      });
+      window.addEventListener("gsa-game-air", (event) => {
+        if (!runStarted) return;
+        const detail = event.detail || {};
+        runMetrics.largestJumpMeters = Math.max(runMetrics.largestJumpMeters, Number(detail.distance) || 0, Number(detail.height) || 0);
+        runMetrics.longestAirSeconds = Math.max(runMetrics.longestAirSeconds, Number(detail.time) || 0);
+      });
       const trailName = document.getElementById("run-name");
       if (trailName) {
         const observeTrail = () => {
@@ -107,19 +101,6 @@
         if (walking && (movingForward || running)) {
           runMetrics.walkedMeters += Math.max(0, speed) * dt / 3.6;
         }
-        if (heldKeys.has("Space") && Number.isFinite(alt)) {
-          if (jumpAirStarted === null) jumpAirStarted = now;
-          if (jumpTakeoff === null) jumpTakeoff = alt;
-          jumpPeak = jumpPeak === null ? alt : Math.max(jumpPeak, alt);
-        } else if (jumpTakeoff !== null && jumpPeak !== null) {
-          runMetrics.largestJumpMeters = Math.max(runMetrics.largestJumpMeters, Math.max(0, jumpPeak - jumpTakeoff));
-          if (jumpAirStarted !== null) {
-            runMetrics.longestAirSeconds = Math.max(runMetrics.longestAirSeconds, (now - jumpAirStarted) / 1000);
-          }
-          jumpAirStarted = null;
-          jumpTakeoff = null;
-          jumpPeak = null;
-        }
       }, 250);
       function sendRunMetrics() {
         if (!runStarted) return;
@@ -127,9 +108,6 @@
         if (!world) return;
         if (runStartedAt) runMetrics.longestPlayedSeconds = Math.max(runMetrics.longestPlayedSeconds, (performance.now() - runStartedAt) / 1000);
         runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
-        if (jumpAirStarted !== null) {
-          runMetrics.longestAirSeconds = Math.max(runMetrics.longestAirSeconds, (performance.now() - jumpAirStarted) / 1000);
-        }
         fetch("/api/playable/run", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -158,11 +136,7 @@
         };
         skiedTrails.clear();
         previousAltitude = null;
-        jumpAirStarted = null;
-        lastCrashToast = "";
         runStartedAt = performance.now();
-        jumpTakeoff = null;
-        jumpPeak = null;
         metricLast = performance.now();
         runStarted = true;
         playableActivity("start");
