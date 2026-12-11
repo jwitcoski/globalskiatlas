@@ -129,6 +129,24 @@
       .pin { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); border: 3px solid var(--ink); box-shadow: 2px 2px 0 rgba(35, 48, 58, 0.4); cursor: pointer; }
       .pin.on { background: #d9534a; transform: scale(1.25); }
       #credit { position: absolute; z-index: 1; right: 8px; bottom: 4px; font-size: 13px; opacity: 0.7; }
+      #game-feedback-open { min-height: 44px; margin: 2px 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 18px "Patrick Hand SC", cursive; cursor: pointer; }
+      #game-feedback { width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 32px); border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35, 48, 58, 0.35); padding: 16px; font-family: "Patrick Hand", "Comic Sans MS", cursive; }
+      #game-feedback::backdrop { background: rgba(35, 48, 58, 0.55); }
+      #game-feedback h2 { margin: 0 42px 4px 0; font: 26px "Patrick Hand SC", cursive; }
+      #game-feedback p { margin: 0 0 10px; font-size: 17px; }
+      #game-feedback-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 24px "Patrick Hand SC", cursive; cursor: pointer; }
+      #game-feedback form { display: grid; gap: 8px; }
+      #game-feedback label { font-size: 16px; font-weight: bold; }
+      #game-feedback input, #game-feedback select, #game-feedback textarea { width: 100%; min-height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 10px; font: 17px "Patrick Hand", "Comic Sans MS", cursive; }
+      #game-feedback textarea { min-height: 96px; resize: vertical; }
+      #game-feedback .suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+      #game-feedback .suggestions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); padding: 4px 10px; font: 16px "Patrick Hand SC", cursive; cursor: pointer; }
+      #game-feedback-submit { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 20px "Patrick Hand SC", cursive; cursor: pointer; }
+      @media (max-width: 640px) {
+        #head { top: 12px; left: 10px; width: calc(100% - 20px); max-height: calc(100vh - 24px); overflow: auto; }
+        #list { max-height: 28vh; }
+        #pick { bottom: 10px; max-height: calc(50vh - 20px); overflow: auto; }
+      }
     </style>
   </head>
   <body>
@@ -138,6 +156,7 @@
       <div class="tab">Choose a mountain</div>
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
+      <button type="button" id="game-feedback-open">Suggest a feature or contact us</button>
       <p id="count">Loading playable ski areas…</p>
       <div class="playable-unit-switch" role="group" aria-label="Measurement units">
         <button type="button" data-playable-unit="metric" aria-label="Metric measurements" aria-pressed="true">m / km</button>
@@ -175,6 +194,36 @@
         <a id="go-stay" href="#" target="_blank" rel="noopener noreferrer sponsored">Hotels</a>
       </div>
     </section>
+
+    <dialog id="game-feedback" aria-labelledby="game-feedback-title">
+      <button type="button" id="game-feedback-close" aria-label="Close feedback form">×</button>
+      <h2 id="game-feedback-title">Help shape the ski game</h2>
+      <p>Share a feature idea, report a bug, or send a question.</p>
+      <form action="https://formspree.io/f/xgolwlnp" method="POST">
+        <input type="hidden" name="_subject" value="Ski Map Game feedback" />
+        <input type="hidden" name="source" value="playable-index" />
+        <label for="game-feedback-name">Name</label>
+        <input id="game-feedback-name" type="text" name="name" autocomplete="name" placeholder="Your name" />
+        <label for="game-feedback-email">Email</label>
+        <input id="game-feedback-email" type="email" name="email" autocomplete="email" required placeholder="you@example.com" />
+        <label for="game-feedback-topic">Topic</label>
+        <select id="game-feedback-topic" name="topic">
+          <option value="Feature suggestion">Feature suggestion</option>
+          <option value="Bug report">Bug report</option>
+          <option value="General question">General question</option>
+        </select>
+        <label>Popular ideas</label>
+        <div class="suggestions" aria-label="Add a suggested feature">
+          <button type="button" data-feature="Multi-player mode">Multi-player</button>
+          <button type="button" data-feature="Throwing snowballs">Snowballs</button>
+          <button type="button" data-feature="More trees">More trees</button>
+          <button type="button" data-feature="New resorts">More resorts</button>
+        </div>
+        <label for="game-feedback-message">Message</label>
+        <textarea id="game-feedback-message" name="message" required placeholder="What would make the ski game better?"></textarea>
+        <button id="game-feedback-submit" type="submit">Send feedback</button>
+      </form>
+    </dialog>
 
     <p id="credit"></p>
 
@@ -246,6 +295,41 @@
           });
         });
         observer.observe(document.body, { childList: true, characterData: true, subtree: true });
+      })();
+    </script>
+    <script>
+      (function () {
+        const get = (id) => document.getElementById(id);
+        const dialog = get("game-feedback");
+        if (!dialog) return;
+        const openButton = get("game-feedback-open");
+        const closeButton = get("game-feedback-close");
+        const message = get("game-feedback-message");
+
+        openButton.addEventListener("click", () => {
+          dialog.showModal();
+          if (typeof gtag === "function") gtag("event", "playable_feedback_open", { surface: "playable-index" });
+        });
+        closeButton.addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
+        });
+        dialog.querySelectorAll("[data-feature]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const feature = button.dataset.feature;
+            const current = message.value.trim();
+            message.value = current ? `${current}\n${feature}` : feature;
+            message.focus();
+          });
+        });
+        dialog.querySelector("form").addEventListener("submit", () => {
+          if (typeof gtag === "function") {
+            gtag("event", "playable_feedback_submit", {
+              surface: "playable-index",
+              topic: get("game-feedback-topic").value,
+            });
+          }
+        });
       })();
     </script>
     <script>
