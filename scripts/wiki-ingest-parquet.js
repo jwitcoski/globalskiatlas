@@ -36,14 +36,9 @@ const docClient = DynamoDBDocumentClient.from(client, {
   marshallOptions: { removeUndefinedValues: true },
 });
 
+const { slug: slugBase } = require('../lib/wiki-slug');
 function slug(str) {
-  if (str == null || str === '') return 'unknown';
-  return String(str)
-    .toLowerCase()
-    .replace(/\s+/g, '-')
-    .replace(/[^a-z0-9-]/g, '')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '') || 'unknown';
+  return slugBase(str) || 'unknown';
 }
 
 const RESORT_TYPE_KEYS = ['resort_type', 'Resort Type'];
@@ -243,7 +238,7 @@ function buildStateItem(state, country, opts = {}) {
 /** Continent (book) page: Americas, Europe, Asia/Africa/Oceania */
 function buildContinentItem(bookName, opts = {}) {
   const now = new Date().toISOString();
-  const slugBook = (bookName || '').replace(/\//g, '-').toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '') || 'other';
+  const slugBook = slug((bookName || '').replace(/\//g, '-')) || 'other';
   const pageId = 'continent-' + slugBook;
   return {
     pageId,

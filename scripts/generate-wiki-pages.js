@@ -7,6 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const showdown = require('showdown');
+const { slug, assignUrlSlugs, lastmodDate } = require('../lib/wiki-slug');
 
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'wiki', 'r');
@@ -29,17 +30,18 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
-function slug(str) {
-  if (!str || typeof str !== 'string') return '';
-  return str.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '');
+function pageHref(urlSlug) {
+  return '/wiki/r/' + encodeURIComponent(urlSlug) + '/';
 }
 
-function pageHref(pageId) {
-  return '/wiki/r/' + encodeURIComponent(pageId) + '/';
+function canonicalUrl(urlSlug) {
+  return SITE + pageHref(urlSlug);
 }
 
-function canonicalUrl(pageId) {
-  return SITE + pageHref(pageId);
+function urlSlugFor(page, slugMap) {
+  if (!page) return '';
+  if (slugMap && slugMap.get(page.pageId)) return slugMap.get(page.pageId);
+  return page.urlSlug || page.pageId || '';
 }
 
 function displayName(p) {
@@ -233,26 +235,34 @@ function factsTableHtml(p) {
   }).join('') + '</tbody></table>';
 }
 
-function breadcrumbs(p, indexById) {
+function findIndexPage(indexById, pred) {
+  if (!indexById) return null;
+  for (const page of indexById.values()) {
+    if (pred(page)) return page;
+  }
+  return null;
+}
+
+function breadcrumbs(p, indexById, slugMap) {
   const crumbs = [{ name: 'Wiki', href: '/wiki/browse.html' }];
-  function has(id) { return indexById && indexById.has(id); }
+  const hrefFor = (page) => pageHref(urlSlugFor(page, slugMap));
   if (p.pageType === 'country' && p.book) {
     crumbs.push({ name: p.book, href: '/wiki/browse.html' });
   } else if (p.pageType === 'state' && p.country) {
-    const cid = 'country-' + slug(p.country);
-    if (has(cid)) crumbs.push({ name: p.country, href: pageHref(cid) });
+    const country = findIndexPage(indexById, (x) => x.pageType === 'country' && x.country === p.country);
+    if (country) crumbs.push({ name: p.country, href: hrefFor(country) });
     else crumbs.push({ name: p.country, href: '/wiki/browse.html' });
   } else if (!isRegion(p)) {
     if (p.state && p.country) {
-      const sid = 'state-' + slug(p.state) + '-' + slug(p.country);
-      if (has(sid)) crumbs.push({ name: p.state, href: pageHref(sid) });
+      const state = findIndexPage(indexById, (x) => x.pageType === 'state' && x.state === p.state && x.country === p.country);
+      if (state) crumbs.push({ name: p.state, href: hrefFor(state) });
     }
     if (p.country) {
-      const cid = 'country-' + slug(p.country);
-      if (has(cid)) crumbs.push({ name: p.country, href: pageHref(cid) });
+      const country = findIndexPage(indexById, (x) => x.pageType === 'country' && x.country === p.country);
+      if (country) crumbs.push({ name: p.country, href: hrefFor(country) });
     }
   }
-  crumbs.push({ name: titleName(p), href: pageHref(p.pageId) });
+  crumbs.push({ name: titleName(p), href: hrefFor(p) });
   return crumbs;
 }
 
@@ -266,8 +276,8 @@ function breadcrumbHtml(crumbs) {
     }).join(' · ') + '</nav>';
 }
 
-function jsonLd(p, crumbs, nearby, children) {
-  const url = canonicalUrl(p.pageId);
+function jsonLd(p, crumbs, nearby, children, slugMap) {
+  const url = canonicalUrl(urlSlugFor(p, slugMap));
   const desc = metaDescription(p, { childCount: children ? children.length : 0 });
   const graph = [];
   graph.push({
@@ -289,7 +299,7 @@ function jsonLd(p, crumbs, nearby, children) {
         '@type': 'ListItem',
         position: i + 1,
         name: displayName(c),
-        url: SITE + pageHref(c.pageId),
+        url: SITE + pageHref(urlSlugFor(c, slugMap)),
       })),
     });
   } else {
@@ -319,19 +329,18 @@ function jsonLd(p, crumbs, nearby, children) {
 
 function selectPages(indexPages, opts) {
   const all = opts && opts.all;
-  const byId = new Map(indexPages.map((p) => [p.pageId, p]));
   if (all) return indexPages.filter((p) => p.pageId);
   const na = indexPages.filter((p) => (p.pageType === 'resort' || !p.pageType) && String(p.region || '').startsWith('north-america'));
   const extra = new Map();
   for (const p of na) extra.set(p.pageId, p);
   for (const p of na) {
     if (p.state && p.country) {
-      const sid = 'state-' + slug(p.state) + '-' + slug(p.country);
-      if (byId.has(sid)) extra.set(sid, byId.get(sid));
+      const state = indexPages.find((x) => x.pageType === 'state' && x.state === p.state && x.country === p.country);
+      if (state) extra.set(state.pageId, state);
     }
     if (p.country) {
-      const cid = 'country-' + slug(p.country);
-      if (byId.has(cid)) extra.set(cid, byId.get(cid));
+      const country = indexPages.find((x) => x.pageType === 'country' && x.country === p.country);
+      if (country) extra.set(country.pageId, country);
     }
   }
   return [...extra.values()];
@@ -392,13 +401,15 @@ function mapChrome() {
 function renderPage(page, ctx) {
   const indexPages = ctx.indexPages || [];
   const indexById = ctx.indexById || new Map(indexPages.map((p) => [p.pageId, p]));
+  const slugMap = ctx.slugMap || new Map(indexPages.map((p) => [p.pageId, p.urlSlug || p.pageId]));
   const children = ctx.children || [];
   const nearby = isRegion(page) ? [] : nearbyResorts(page, indexPages, 8);
-  const crumbs = breadcrumbs(page, indexById);
+  const crumbs = breadcrumbs(page, indexById, slugMap);
   const indexable = isIndexable(page);
   const title = pageTitleTag(page);
   const desc = metaDescription(page, { childCount: children.length });
-  const canon = canonicalUrl(page.pageId);
+  const publicSlug = urlSlugFor(page, slugMap);
+  const canon = canonicalUrl(publicSlug);
   const h1 = displayName(page) || page.pageId;
   const body = articleHtml(page.content);
   const loc = [page.state, page.country].filter(Boolean).join(', ');
@@ -406,13 +417,13 @@ function renderPage(page, ctx) {
   let related = '';
   if (!isRegion(page) && nearby.length) {
     related = '<section class="resort-nearby"><h2>Nearby and same-state resorts</h2><ul>' +
-      nearby.map((n) => '<li><a href="' + esc(pageHref(n.pageId)) + '">' + esc(displayName(n)) + '</a></li>').join('') +
+      nearby.map((n) => '<li><a href="' + esc(pageHref(urlSlugFor(n, slugMap))) + '">' + esc(displayName(n)) + '</a></li>').join('') +
       '</ul></section>';
   }
   if (isRegion(page) && children.length) {
     const heading = page.pageType === 'country' ? 'States and regions' : 'Resorts in this region';
     related = '<section class="resort-region-list"><h2>' + esc(heading) + '</h2><ul class="resort-region-links">' +
-      children.map((c) => '<li><a href="' + esc(pageHref(c.pageId)) + '">' + esc(displayName(c)) + '</a></li>').join('') +
+      children.map((c) => '<li><a href="' + esc(pageHref(urlSlugFor(c, slugMap))) + '">' + esc(displayName(c)) + '</a></li>').join('') +
       '</ul></section>';
   }
 
@@ -472,8 +483,8 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
       }
     }
   </script>
-  <script type="application/ld+json">${JSON.stringify(jsonLd(page, crumbs, nearby, children))}</script>
-  <script>window.YWIKI_STATIC = true; window.YWIKI_PAGE_ID = ${JSON.stringify(page.pageId)};</script>
+  <script type="application/ld+json">${JSON.stringify(jsonLd(page, crumbs, nearby, children, slugMap))}</script>
+  <script>window.YWIKI_STATIC = true; window.YWIKI_PAGE_ID = ${JSON.stringify(page.pageId)}; window.YWIKI_URL_SLUG = ${JSON.stringify(publicSlug)};</script>
 </head>
 <body class="tw-flex tw-min-h-[100vh] tw-flex-col tw-bg-[#fff]" data-gsa-banner="wiki">
   <header class="tw-absolute tw-top-0 tw-z-[100] tw-flex tw-h-[60px] tw-w-full tw-bg-opacity-0 tw-px-[5%] max-lg:tw-mr-auto max-lg:tw-px-4 lg:tw-justify-around">
@@ -615,14 +626,21 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
 `;
 }
 
-function writePageFile(outRoot, pageId, html) {
-  const dir = path.join(outRoot, pageId);
+function writePageFile(outRoot, urlSlug, html) {
+  const dir = path.join(outRoot, urlSlug);
   fs.mkdirSync(dir, { recursive: true });
   fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
 }
 
-function writeSitemap(urls, dest) {
-  const body = urls.map((u) => '  <url>\n    <loc>' + esc(u) + '</loc>\n    <changefreq>weekly</changefreq>\n  </url>').join('\n');
+function writeSitemap(entries, dest) {
+  const body = entries.map((entry) => {
+    const loc = typeof entry === 'string' ? entry : entry.loc;
+    const lastmod = typeof entry === 'string' ? null : entry.lastmod;
+    let block = '  <url>\n    <loc>' + esc(loc) + '</loc>';
+    if (lastmod) block += '\n    <lastmod>' + esc(lastmod) + '</lastmod>';
+    block += '\n    <changefreq>weekly</changefreq>\n  </url>';
+    return block;
+  }).join('\n');
   fs.writeFileSync(dest, '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + body + '\n</urlset>\n', 'utf8');
 }
 
@@ -673,34 +691,64 @@ async function main() {
       failed.push(meta.pageId);
     }
   });
-  const byId = new Map(indexPages.map((p) => [p.pageId, p]));
+  const { urlSlugByPageId, redirects, collisions } = assignUrlSlugs(full);
+  for (const page of full) {
+    page.urlSlug = urlSlugByPageId.get(page.pageId) || page.pageId;
+  }
+  const byId = new Map(full.map((p) => [p.pageId, p]));
   const counts = { resort: { indexable: 0, noindex: 0 }, state: { indexable: 0, noindex: 0 }, country: { indexable: 0, noindex: 0 }, other: { indexable: 0, noindex: 0 } };
-  const sitemapUrls = [];
+  const sitemapEntries = [];
   if (fs.existsSync(OUT_DIR)) fs.rmSync(OUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUT_DIR, { recursive: true });
   for (const page of full) {
     const kind = page.pageType === 'state' || page.pageType === 'country' || page.pageType === 'resort' ? page.pageType : 'other';
     const kids = page.pageType === 'state'
-      ? indexPages.filter((p) => (p.pageType === 'resort' || !p.pageType) && p.state === page.state && p.country === page.country)
+      ? full.filter((p) => (p.pageType === 'resort' || !p.pageType) && p.state === page.state && p.country === page.country)
           .sort((a, b) => displayName(a).localeCompare(displayName(b)))
       : page.pageType === 'country'
-        ? indexPages.filter((p) => p.pageType === 'state' && p.country === page.country)
+        ? full.filter((p) => p.pageType === 'state' && p.country === page.country)
             .sort((a, b) => displayName(a).localeCompare(displayName(b)))
         : [];
-    const html = renderPage(page, { indexPages: full, indexById: byId, children: kids });
-    writePageFile(OUT_DIR, page.pageId, html);
+    const html = renderPage(page, { indexPages: full, indexById: byId, children: kids, slugMap: urlSlugByPageId });
+    writePageFile(OUT_DIR, page.urlSlug, html);
     const ok = isIndexable(page);
     counts[kind] = counts[kind] || { indexable: 0, noindex: 0 };
     counts[kind][ok ? 'indexable' : 'noindex'] += 1;
-    if (ok) sitemapUrls.push(canonicalUrl(page.pageId));
+    if (ok) {
+      const entry = { loc: canonicalUrl(page.urlSlug) };
+      const lm = lastmodDate(page);
+      if (lm) entry.lastmod = lm;
+      sitemapEntries.push(entry);
+    }
   }
-  writeSitemap(sitemapUrls, path.join(ROOT, 'sitemap-wiki.xml'));
+  writeSitemap(sitemapEntries, path.join(ROOT, 'sitemap-wiki.xml'));
+
+  const changedPairs = Object.entries(redirects).map(([from, to]) => ({ from, to }));
+  const aliases = {};
+  for (const [from, to] of Object.entries(redirects)) aliases[to] = from;
+
+  const redirectPayload = {
+    generatedAt: new Date().toISOString(),
+    changed: changedPairs.length,
+    redirects,
+    aliases,
+    collisions,
+    examples: changedPairs.slice(0, 10),
+  };
+  fs.writeFileSync(path.join(ROOT, 'wiki', 'slug-redirects.json'), JSON.stringify(redirectPayload, null, 2));
+  fs.writeFileSync(path.join(ROOT, 'lambda', 'wiki-api', 'slug-aliases.json'), JSON.stringify(aliases, null, 2));
+  fs.writeFileSync(path.join(ROOT, 'lib', 'slug-aliases.json'), JSON.stringify(aliases, null, 2));
+
   const report = {
     written: full.length,
     failed,
-    indexable: sitemapUrls.length,
-    noindex: full.length - sitemapUrls.length,
+    indexable: sitemapEntries.length,
+    noindex: full.length - sitemapEntries.length,
     counts,
+    slugsChanged: changedPairs.length,
+    collisions: collisions.length,
+    collisionSample: collisions.slice(0, 20),
+    slugExamples: changedPairs.slice(0, 10),
   };
   fs.writeFileSync(path.join(OUT_DIR, '_report.json'), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report, null, 2));
@@ -710,6 +758,7 @@ module.exports = {
   slug,
   pageHref,
   canonicalUrl,
+  urlSlugFor,
   displayName,
   isNumericTitle,
   wordCount,
@@ -723,6 +772,8 @@ module.exports = {
   selectPages,
   writePageFile,
   breadcrumbs,
+  assignUrlSlugs,
+  lastmodDate,
 };
 
 if (require.main === module) {

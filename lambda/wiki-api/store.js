@@ -25,13 +25,34 @@ function commentId() {
   return new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + '-' + require('crypto').randomBytes(4).toString('hex');
 }
 
+let slugAliases = null;
+function loadSlugAliases() {
+  if (slugAliases) return slugAliases;
+  try {
+    slugAliases = require('./slug-aliases.json');
+  } catch (_) {
+    slugAliases = {};
+  }
+  return slugAliases;
+}
+
 async function getPage(pageId) {
   if (!pageId) return null;
+  const aliases = loadSlugAliases();
+  const resolvedId = aliases[pageId] || pageId;
   const res = await docClient.send(new GetCommand({
     TableName: tables.pages(),
-    Key: { pageId },
+    Key: { pageId: resolvedId },
   }));
-  return res.Item || null;
+  if (res.Item) return res.Item;
+  if (resolvedId !== pageId) {
+    const direct = await docClient.send(new GetCommand({
+      TableName: tables.pages(),
+      Key: { pageId },
+    }));
+    if (direct.Item) return direct.Item;
+  }
+  return null;
 }
 
 async function putPage(item) {

@@ -5,11 +5,32 @@
  * 1. www.globalskiatlas.com → globalskiatlas.com (same path and query)
  * 2. /index.html → / (and /foo/index.html → /foo/) so the bare path is canonical
  * 3. Legacy HTML redirector pages → final canonical destinations
+ * 4. Old wiki/r/<slug>/ → new transliterated slug (CloudFront KeyValueStore)
+ * 5. /wiki/resort.html?page=<slug> → /wiki/r/<canonical>/
  *
  * Attach to your CloudFront distribution's default cache behavior as "Viewer request".
- * Publish the function in the console, then associate it with the behavior.
+ * Associate KeyValueStore gsa-wiki-slug-redirects (keys: old slug → new slug).
  */
-function handler(event) {
+import cf from 'cloudfront';
+
+var kvsHandle = null;
+try {
+  kvsHandle = cf.kvs();
+} catch (e) {
+  kvsHandle = null;
+}
+
+async function lookupSlugRedirect(slug) {
+  if (!kvsHandle || !slug) return null;
+  try {
+    var next = await kvsHandle.get(slug);
+    return next || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+async function handler(event) {
   var request = event.request;
   var headers = request.headers;
   var host = (headers.host && headers.host.value) ? headers.host.value : '';
@@ -21,18 +42,6 @@ function handler(event) {
     '/roadtripskimap.html': '/TripPlannerMap.html'
   };
 
-  // 0. Old wiki shell → static resort URL. Keep ?edit=1 on the shell.
-  if (uri === '/wiki/resort.html' && qs.page && qs.page.value && !qs.edit) {
-    var slug = qs.page.value;
-    if (/^[a-zA-Z0-9._~-]+$/.test(slug)) {
-      return {
-        statusCode: 301,
-        statusDescription: 'Moved Permanently',
-        headers: { location: { value: 'https://' + canonicalHost + '/wiki/r/' + slug + '/' } }
-      };
-    }
-  }
-
   function queryString() {
     var parts = [];
     for (var key in qs) {
@@ -42,6 +51,37 @@ function handler(event) {
       }
     }
     return parts.length ? '?' + parts.join('') : '';
+  }
+
+  function redirectTo(pathAndQuery) {
+    return {
+      statusCode: 301,
+      statusDescription: 'Moved Permanently',
+      headers: { location: { value: 'https://' + canonicalHost + pathAndQuery } }
+    };
+  }
+
+  // 0. Old wiki shell → static resort URL. Keep ?edit=1 on the shell.
+  if (uri === '/wiki/resort.html' && qs.page && qs.page.value && !qs.edit) {
+    var pageSlug = qs.page.value;
+    if (/^[a-zA-Z0-9._~-]+$/.test(pageSlug)) {
+      var mapped = await lookupSlugRedirect(pageSlug);
+      var destSlug = mapped || pageSlug;
+      return redirectTo('/wiki/r/' + destSlug + '/');
+    }
+  }
+
+  // 0b. /wiki/r/<old>/ → /wiki/r/<new>/ when slug was transliterated
+  if (uri.indexOf('/wiki/r/') === 0) {
+    var rest = uri.slice('/wiki/r/'.length);
+    if (rest.slice(-11) === '/index.html') rest = rest.slice(0, -11);
+    if (rest.charAt(rest.length - 1) === '/') rest = rest.slice(0, -1);
+    if (rest && rest.indexOf('/') === -1 && /^[a-zA-Z0-9._~-]+$/.test(rest)) {
+      var newSlug = await lookupSlugRedirect(rest);
+      if (newSlug && newSlug !== rest) {
+        return redirectTo('/wiki/r/' + newSlug + '/');
+      }
+    }
   }
 
   var needRedirect = false;
@@ -86,12 +126,7 @@ function handler(event) {
   }
 
   if (needRedirect) {
-    var location = 'https://' + canonicalHost + newPath + queryString();
-    return {
-      statusCode: 301,
-      statusDescription: 'Moved Permanently',
-      headers: { location: { value: location } }
-    };
+    return redirectTo(newPath + queryString());
   }
 
   // 5. Directory URLs: fetch index.html at the origin without changing the browser path.

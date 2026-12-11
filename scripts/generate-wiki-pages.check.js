@@ -13,6 +13,8 @@ const {
   selectPages,
   writePageFile,
   canonicalUrl,
+  slug,
+  assignUrlSlugs,
 } = require('./generate-wiki-pages.js');
 
 const long = Array.from({ length: 160 }, (_, i) => 'word' + i).join(' ');
@@ -104,5 +106,20 @@ writePageFile(tmp, 'mt-bachelor-oregon', html);
 assert.ok(fs.existsSync(path.join(tmp, 'mt-bachelor-oregon', 'index.html')));
 assert.ok(!fs.existsSync(path.join(tmp, 'no-such-slug', 'index.html')));
 fs.rmSync(tmp, { recursive: true, force: true });
+
+assert.strictEqual(slug('Sør-Trøndelag'), 'sor-trondelag');
+assert.strictEqual(slug('Såslia alpinanlegg'), 'saslia-alpinanlegg');
+assert.strictEqual(slug('Graubünden'), 'graubunden');
+assert.strictEqual(slug('Jämtland'), 'jamtland');
+assert.strictEqual(slug('Østfold'), 'ostfold');
+assert.strictEqual(slug('weiß'), 'weiss');
+
+const assigned = assignUrlSlugs([
+  { pageId: 'oppdal-skisenter-sr-trndelag', title: 'Oppdal Skisenter', state: 'Sør-Trøndelag', country: 'Norway', pageType: 'resort' },
+  { pageId: 'sslia-alpinanlegg-sr-trndelag', title: 'Såslia alpinanlegg', state: 'Sør-Trøndelag', country: 'Norway', pageType: 'resort' },
+]);
+assert.strictEqual(assigned.urlSlugByPageId.get('oppdal-skisenter-sr-trndelag'), 'oppdal-skisenter-sor-trondelag');
+assert.strictEqual(assigned.urlSlugByPageId.get('sslia-alpinanlegg-sr-trndelag'), 'saslia-alpinanlegg-sor-trondelag');
+assert.strictEqual(assigned.redirects['oppdal-skisenter-sr-trndelag'], 'oppdal-skisenter-sor-trondelag');
 
 console.log('generate-wiki-pages.check.js ok');

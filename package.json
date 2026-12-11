@@ -18,7 +18,7 @@
         "serve:static": "serve -l tcp://localhost:3010",
         "test": "npm run test:clay",
         "test:clay": "node scripts/tests/clay-smoke.js",
-        "test:playable": "node lib/playable-stats.check.js && node scripts/tests/playable-rider-tracks.check.js"
+        "test:playable": "node lib/playable-stats.check.js && node scripts/tests/playable-rider-tracks.check.js && node scripts/tests/playable-attribution.check.js"
     },
     "keywords": [
         "landing",
@@ -37,8 +37,11 @@
         "tailwindcss": "^3.4.1"
     },
     "dependencies": {
+        "@aws-sdk/client-cloudfront": "^3.1189.0",
+        "@aws-sdk/client-cloudfront-keyvaluestore": "^3.1189.0",
         "@aws-sdk/client-dynamodb": "^3.700.0",
         "@aws-sdk/lib-dynamodb": "^3.700.0",
+        "@aws-sdk/signature-v4a": "^3.1138.0",
         "diff": "^5.2.0",
         "dotenv": "^16.3.1",
         "express": "^4.18.2",

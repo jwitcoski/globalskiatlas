@@ -1163,7 +1163,10 @@ function populatePage(page) {
 
   function slug(str) {
     if (!str || typeof str !== 'string') return '';
-    return str.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '') || '';
+    var SPECIAL = { 'ø':'o','æ':'ae','å':'a','ß':'ss','ł':'l','đ':'d','þ':'th','œ':'oe','Ø':'o','Æ':'ae','Å':'a','Ł':'l','Đ':'d','Þ':'th','Œ':'oe' };
+    var s = String(str).replace(/[øæåßłđþœØÆÅŁĐÞŒ]/g, function (ch) { return SPECIAL[ch] || ch; });
+    s = s.normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+    return s.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '') || '';
   }
   var bcEl = document.getElementById('resort-breadcrumb');
   if (bcEl && (page.pageType === 'resort' || !page.pageType) && (page.state || page.country)) {
