@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex,nofollow" />
+  <title>OSM ski-area queue – Global Ski Atlas</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; line-height: 1.4; }
+    header { padding: 16px 20px; border-bottom: 1px solid #1e293b; }
+    h1 { margin: 0 0 8px; font-size: 1.25rem; font-weight: 600; }
+    .lede { margin: 0; color: #94a3b8; max-width: 52rem; }
+    .lede a { color: #93c5fd; }
+    .bar { padding: 12px 20px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid #1e293b; }
+    .bar button { border: 0; border-radius: 999px; padding: 6px 12px; background: #1e293b; color: #e2e8f0; cursor: pointer; font: inherit; }
+    .bar button.on { background: #fbbf24; color: #1c1917; font-weight: 600; }
+    .bar label { color: #94a3b8; font-size: 14px; display: flex; gap: 6px; align-items: center; }
+    input[type="search"] { margin-left: auto; min-width: 12rem; padding: 6px 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #fff; }
+    main { padding: 8px 20px 48px; }
+    .row { display: grid; grid-template-columns: auto 1fr auto; gap: 12px 16px; padding: 12px 0; border-bottom: 1px solid #1e293b; align-items: start; }
+    .row.done { opacity: 0.45; }
+    .name { font-weight: 600; color: #fff; }
+    .meta { color: #94a3b8; font-size: 13px; }
+    .job { margin: 4px 0 0; font-size: 14px; }
+    .links { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+    .links a { color: #93c5fd; font-size: 13px; }
+    .badge { display: inline-block; font-size: 11px; letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #334155; }
+    .badge.retag { background: #9a3412; color: #ffedd5; }
+    .badge.unchecked { background: #1e3a5f; color: #bfdbfe; }
+    .badge.overpass_failed { background: #4c1d95; color: #ddd6fe; }
+    input[type="checkbox"] { width: 1.15rem; height: 1.15rem; margin-top: 4px; }
+    .empty { padding: 32px 0; color: #94a3b8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Nightly OSM ski-area queue</h1>
+    <p class="lede">
+      Hills from megapass lists that are missing from the atlas and still need an OSM look.
+      Pipeline-miss rows (already <code>landuse=winter_sports</code>) are not listed.
+      Mark done here while you edit; then rerun that region extract.
+      Tagging primer:
+      <a href="blog/how-to-tag-a-ski-resort-in-openstreetmap.html">how to tag a ski resort</a>.
+    </p>
+  </header>
+  <div class="bar">
+    <button type="button" data-filter="all" class="on">All</button>
+    <button type="button" data-filter="retag">Retag</button>
+    <button type="button" data-filter="unchecked">Unchecked</button>
+    <button type="button" data-filter="overpass_failed">Overpass failed</button>
+    <label><input type="checkbox" id="hide-done" /> Hide done</label>
+    <span id="counts" class="meta"></span>
+    <input type="search" id="q" placeholder="Filter by name" autocomplete="off" />
+  </div>
+  <main id="list"></main>
+  <script>
+    const STORE = "gsa-osm-fix-done-v1";
+    const LABELS = {
+      retag: "Retag",
+      unchecked: "Unchecked",
+      overpass_failed: "Overpass failed"
+    };
+
+    function loadDone() {
+      try { return JSON.parse(localStorage.getItem(STORE) || "{}"); }
+      catch { return {}; }
+    }
+    function saveDone(map) {
+      localStorage.setItem(STORE, JSON.stringify(map));
+    }
+    function osmBrowse(item) {
+      if (item.osm) return "https://www.openstreetmap.org/" + item.osm.type + "/" + item.osm.id;
+      if (item.lat != null && item.lon != null) {
+        return "https://www.openstreetmap.org/?mlat=" + item.lat + "&mlon=" + item.lon + "#map=15/" + item.lat + "/" + item.lon;
+      }
+      return "https://www.openstreetmap.org/search?query=" + encodeURIComponent(item.search);
+    }
+    function osmEdit(item) {
+      if (item.osm) {
+        return "https://www.openstreetmap.org/edit?editor=id&" + item.osm.type + "=" + item.osm.id;
+      }
+      if (item.lat != null && item.lon != null) {
+        return "https://www.openstreetmap.org/edit?editor=id#map=16/" + item.lat + "/" + item.lon;
+      }
+      return osmBrowse(item);
+    }
+
+    let data = { items: [], counts: {} };
+    let filter = "all";
+    const doneMap = loadDone();
+
+    function render() {
+      const hide = document.getElementById("hide-done").checked;
+      const q = document.getElementById("q").value.trim().toLowerCase();
+      const rows = data.items.filter((it) => {
+        if (filter !== "all" && it.bucket !== filter) return false;
+        if (hide && doneMap[it.id]) return false;
+        if (q && !it.name.toLowerCase().includes(q) && !(it.passes || []).join(" ").includes(q)) return false;
+        return true;
+      });
+      const remaining = data.items.filter((it) => !doneMap[it.id]).length;
+      document.getElementById("counts").textContent =
+        remaining + " open of " + data.items.length +
+        " · retag " + (data.counts.retag || 0) +
+        " · unchecked " + (data.counts.unchecked || 0) +
+        " · overpass " + (data.counts.overpass_failed || 0);
+      const root = document.getElementById("list");
+      root.innerHTML = "";
+      if (!rows.length) {
+        root.innerHTML = '<p class="empty">No rows in this filter.</p>';
+        return;
+      }
+      for (const it of rows) {
+        const row = document.createElement("article");
+        row.className = "row" + (doneMap[it.id] ? " done" : "");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = !!doneMap[it.id];
+        cb.setAttribute("aria-label", "Done: " + it.name);
+        cb.addEventListener("change", () => {
+          if (cb.checked) doneMap[it.id] = true;
+          else delete doneMap[it.id];
+          saveDone(doneMap);
+          render();
+        });
+        const mid = document.createElement("div");
+        mid.innerHTML =
+          '<div><span class="name"></span> <span class="badge ' + it.bucket + '"></span></div>' +
+          '<p class="job"></p>' +
+          '<div class="meta"></div>';
+        mid.querySelector(".name").textContent = it.name;
+        mid.querySelector(".badge").textContent = LABELS[it.bucket];
+        mid.querySelector(".job").textContent = it.job;
+        const bits = [];
+        if (it.passes && it.passes.length) bits.push(it.passes.join(", "));
+        if (it.osm) bits.push(it.osm.type + "/" + it.osm.id);
+        if (it.lat != null) bits.push(it.lat + ", " + it.lon);
+        mid.querySelector(".meta").textContent = bits.join(" · ");
+        const links = document.createElement("div");
+        links.className = "links";
+        links.innerHTML =
+          '<a target="_blank" rel="noopener">Edit in iD</a>' +
+          '<a target="_blank" rel="noopener">OSM</a>';
+        links.children[0].href = osmEdit(it);
+        links.children[1].href = osmBrowse(it);
+        row.append(cb, mid, links);
+        root.append(row);
+      }
+    }
+
+    document.querySelectorAll(".bar button[data-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filter = btn.getAttribute("data-filter");
+        document.querySelectorAll(".bar button[data-filter]").forEach((b) => b.classList.toggle("on", b === btn));
+        render();
+      });
+    });
+    document.getElementById("hide-done").addEventListener("change", render);
+    document.getElementById("q").addEventListener("input", render);
+
+    fetch("data/osm-fix-queue.json")
+      .then((r) => r.json())
+      .then((j) => { data = j; render(); })
+      .catch(() => {
+        document.getElementById("list").innerHTML = '<p class="empty">Could not load data/osm-fix-queue.json.</p>';
+      });
+  </script>
+</body>
+</html>

@@ -31,7 +31,6 @@
       '<div class="header-dropdown" role="menu">' +
       '<a class="header-links" href="' + href("DriveTimeMap.html") + '" role="menuitem">Drive Time</a>' +
       '<a class="header-links" href="' + href("resort-comparison.html") + '?near=1"' + (onHome ? " data-compare-current" : "") + ' role="menuitem">Compare</a>' +
-      '<a class="header-links" href="' + href("pass-review.html") + '" role="menuitem">Pass match review</a>' +
       '<a class="header-links" href="' + href("TripPlannerMap.html") + '" role="menuitem">Trip Planner</a>' +
       "</div></div>" +
       '<div class="header-dropdown-group">' +
@@ -46,6 +45,7 @@
       '<a class="header-tab header-links" href="' + href("blog/how-to-tag-a-ski-resort-in-openstreetmap.html") + '" aria-haspopup="true">Contribute <i class="bi bi-chevron-down tw-text-xs"></i></a>' +
       '<div class="header-dropdown" role="menu">' +
       '<a class="header-links" href="' + href("blog/how-to-tag-a-ski-resort-in-openstreetmap.html") + '" role="menuitem">Edit OSM</a>' +
+      '<a class="header-links" href="' + href("osm-fix.html") + '" role="menuitem">OSM ski-area queue</a>' +
       '<a class="header-links" href="' + href("wiki/browse.html") + '" role="menuitem">Write wiki</a>' +
       "</div></div>" +
       '<a class="header-links" href="' + href("blog/index.html") + '">Blog</a>' +

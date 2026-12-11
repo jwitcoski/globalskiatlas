@@ -1,0 +1,1296 @@
+{
+  "updated": "2026-12-11",
+  "note": "Nightly OSM queue. Pipeline-miss hills (already tagged winter_sports) are omitted. Checkboxes save in this browser only.",
+  "counts": {
+    "retag": 31,
+    "unchecked": 50,
+    "overpass_failed": 13
+  },
+  "items": [
+    {
+      "id": "bear-valley",
+      "name": "Bear Valley Mountain Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 38.492,
+      "lon": -120.044,
+      "search": "Bear Valley Mountain Resort"
+    },
+    {
+      "id": "black-maine",
+      "name": "Black Mountain Of Maine",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 44.577,
+      "lon": -70.618,
+      "search": "Black Mountain Of Maine"
+    },
+    {
+      "id": "boreal",
+      "name": "Boreal Mountain Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 2635659381
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Boreal Mountain Resort"
+    },
+    {
+      "id": "catamount-outdoor-family",
+      "name": "Catamount Outdoor Family Center",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 44.448,
+      "lon": -73.049,
+      "search": "Catamount Outdoor Family Center"
+    },
+    {
+      "id": "cooper-spur",
+      "name": "Cooper Spur Ski Area",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 45.4125,
+      "lon": -121.6054,
+      "search": "Cooper Spur Ski Area"
+    },
+    {
+      "id": "donner-ranch",
+      "name": "Donner Ski Ranch",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 39.317,
+      "lon": -120.33,
+      "search": "Donner Ski Ranch"
+    },
+    {
+      "id": "granlibakken-tahoe",
+      "name": "Granlibakken Tahoe",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 5476754516
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Granlibakken Tahoe"
+    },
+    {
+      "id": "homewood",
+      "name": "Homewood Mountain Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 2635409671
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Homewood Mountain Resort"
+    },
+    {
+      "id": "howelsen-hill",
+      "name": "Howelsen Hill",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 40.483,
+      "lon": -106.84,
+      "search": "Howelsen Hill"
+    },
+    {
+      "id": "hunter",
+      "name": "Hunter",
+      "bucket": "retag",
+      "passes": [
+        "epic"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 2622415427
+      },
+      "lat": 42.2,
+      "lon": -74.23,
+      "search": "Hunter"
+    },
+    {
+      "id": "hurricane-ridge",
+      "name": "Hurricane Ridge",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 47.969,
+      "lon": -123.498,
+      "search": "Hurricane Ridge"
+    },
+    {
+      "id": "kingvale",
+      "name": "Kingvale Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 39.318,
+      "lon": -120.428,
+      "search": "Kingvale Resort"
+    },
+    {
+      "id": "massif-du-sud",
+      "name": "Massif Du Sud",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 46.621,
+      "lon": -70.49,
+      "search": "Massif Du Sud"
+    },
+    {
+      "id": "mont-kanasuta",
+      "name": "Mont Kanasuta",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 48.213,
+      "lon": -79.353,
+      "search": "Mont Kanasuta"
+    },
+    {
+      "id": "mont-ripley",
+      "name": "Mont Ripley Ski Area",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 47.128,
+      "lon": -88.562,
+      "search": "Mont Ripley Ski Area"
+    },
+    {
+      "id": "mont-sutton",
+      "name": "Mont Sutton",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 45.104,
+      "lon": -72.561,
+      "search": "Mont Sutton"
+    },
+    {
+      "id": "mt-shasta-park",
+      "name": "Mt Shasta Ski Park",
+      "bucket": "retag",
+      "passes": [
+        "powder_alliance",
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 2635667013
+      },
+      "lat": 41.321,
+      "lon": -122.203,
+      "search": "Mt Shasta Ski Park"
+    },
+    {
+      "id": "murray-ridge",
+      "name": "Murray Ridge Ski Area",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 54.518,
+      "lon": -124.211,
+      "search": "Murray Ridge Ski Area"
+    },
+    {
+      "id": "nakiska",
+      "name": "Nakiska",
+      "bucket": "retag",
+      "passes": [
+        "rcr_rockies",
+        "super_pass"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 2635725831
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Nakiska"
+    },
+    {
+      "id": "noresund-norway-norefjell",
+      "name": "Noresund, Norway Norefjell Ski Resort",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 60.221,
+      "lon": 9.58,
+      "search": "Noresund, Norway Norefjell Ski Resort"
+    },
+    {
+      "id": "oak",
+      "name": "Oak Mountain",
+      "bucket": "retag",
+      "passes": [
+        "snow_triple_play"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "way",
+        "id": 278870336
+      },
+      "lat": 43.517,
+      "lon": -74.363,
+      "search": "Oak Mountain"
+    },
+    {
+      "id": "paoli-peaks",
+      "name": "Paoli Peaks",
+      "bucket": "retag",
+      "passes": [
+        "epic"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 1671352941
+      },
+      "lat": 38.556,
+      "lon": -86.512,
+      "search": "Paoli Peaks"
+    },
+    {
+      "id": "pass-powderkeg",
+      "name": "Pass Powderkeg",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 49.601,
+      "lon": -114.453,
+      "search": "Pass Powderkeg"
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix Mountain",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 49.109,
+      "lon": -118.586,
+      "search": "Phoenix Mountain"
+    },
+    {
+      "id": "riffenmatt",
+      "name": "Riffenmatt",
+      "bucket": "retag",
+      "passes": [
+        "magic_pass"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 46.769,
+      "lon": 7.361,
+      "search": "Riffenmatt"
+    },
+    {
+      "id": "sky-tavern",
+      "name": "Sky Tavern",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 39.34,
+      "lon": -119.87,
+      "search": "Sky Tavern"
+    },
+    {
+      "id": "snow-ridge",
+      "name": "Snow Ridge",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 43.647,
+      "lon": -75.401,
+      "search": "Snow Ridge"
+    },
+    {
+      "id": "snow-valley",
+      "name": "Snow Valley Mountain Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 34.22,
+      "lon": -116.92,
+      "search": "Snow Valley Mountain Resort"
+    },
+    {
+      "id": "soda-springs",
+      "name": "Soda Springs Mountain Resort",
+      "bucket": "retag",
+      "passes": [
+        "ski_california_gold"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 39.319,
+      "lon": -120.38,
+      "search": "Soda Springs Mountain Resort"
+    },
+    {
+      "id": "swain",
+      "name": "Swain Resort",
+      "bucket": "retag",
+      "passes": [
+        "indy"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": null,
+      "lat": 42.477,
+      "lon": -77.853,
+      "search": "Swain Resort"
+    },
+    {
+      "id": "valle-nevado",
+      "name": "Valle Nevado",
+      "bucket": "retag",
+      "passes": [
+        "mountain_collective",
+        "power_pass"
+      ],
+      "job": "Draw or retag a landuse=winter_sports area covering the pistes. Do not only keep leisure=sports_centre.",
+      "osm": {
+        "type": "node",
+        "id": 290057440
+      },
+      "lat": -33.353,
+      "lon": -70.249,
+      "search": "Valle Nevado"
+    },
+    {
+      "id": "amberglift-walchsee",
+      "name": "Amberglift Walchsee",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 2304885513
+      },
+      "lat": 47.64113,
+      "lon": 12.29522,
+      "search": "Amberglift Walchsee"
+    },
+    {
+      "id": "antelope-butte",
+      "name": "Antelope Butte",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 44.611,
+      "lon": -107.515,
+      "search": "Antelope Butte"
+    },
+    {
+      "id": "arctic-valley",
+      "name": "Arctic Valley",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 61.247,
+      "lon": -149.534,
+      "search": "Arctic Valley"
+    },
+    {
+      "id": "baldy",
+      "name": "Baldy Mountain Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 49.153,
+      "lon": -119.235,
+      "search": "Baldy Mountain Resort"
+    },
+    {
+      "id": "balmberg",
+      "name": "Balmberg",
+      "bucket": "unchecked",
+      "passes": [
+        "magic_pass"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 47.263,
+      "lon": 7.536,
+      "search": "Balmberg"
+    },
+    {
+      "id": "baqueiraberet",
+      "name": "Baqueiraberet",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 42.699,
+      "lon": 0.945,
+      "search": "Baqueiraberet"
+    },
+    {
+      "id": "bear-valley-ca-bear-valley",
+      "name": "Bear Valley, CA Bear Valley Mountain Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 38.483,
+      "lon": -120.05,
+      "search": "Bear Valley, CA Bear Valley Mountain Resort"
+    },
+    {
+      "id": "beito",
+      "name": "Beito Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 61.254,
+      "lon": 8.904,
+      "search": "Beito Resort"
+    },
+    {
+      "id": "berwang",
+      "name": "Berwang",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "relation",
+        "id": 37834
+      },
+      "lat": 47.41,
+      "lon": 10.75,
+      "search": "Berwang"
+    },
+    {
+      "id": "bethel-village-trails",
+      "name": "Bethel Village Trails",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Bethel Village Trails"
+    },
+    {
+      "id": "bichllifte-pragraten",
+      "name": "Bichllifte Prägraten",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 240047176
+      },
+      "lat": 47.019,
+      "lon": 12.362,
+      "search": "Bichllifte Prägraten"
+    },
+    {
+      "id": "bottineau-winter-park",
+      "name": "Bottineau Winter Park",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 48.912,
+      "lon": -100.447,
+      "search": "Bottineau Winter Park"
+    },
+    {
+      "id": "crosscut-sports",
+      "name": "Crosscut Mountain Sports Center",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 45.707,
+      "lon": -110.978,
+      "search": "Crosscut Mountain Sports Center"
+    },
+    {
+      "id": "devils-thumb-ranch",
+      "name": "Devils Thumb Ranch",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Devils Thumb Ranch"
+    },
+    {
+      "id": "elferbahnen-neustift",
+      "name": "Elferbahnen Neustift",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Elferbahnen Neustift"
+    },
+    {
+      "id": "elm-creek-park-reserve",
+      "name": "Elm Creek Park Reserve",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Elm Creek Park Reserve"
+    },
+    {
+      "id": "espace-dent-blanche-arolla",
+      "name": "Espace Dent-Blanche (Arolla)",
+      "bucket": "unchecked",
+      "passes": [
+        "magic_pass"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 46.022,
+      "lon": 7.481,
+      "search": "Espace Dent-Blanche (Arolla)"
+    },
+    {
+      "id": "fairmont-hot-springs",
+      "name": "Fairmont Hot Springs",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 50.338,
+      "lon": -115.821,
+      "search": "Fairmont Hot Springs"
+    },
+    {
+      "id": "hardwood-bike",
+      "name": "Hardwood Ski And Bike",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Hardwood Ski And Bike"
+    },
+    {
+      "id": "huttegglift-weerberg",
+      "name": "Hüttegglift Weerberg",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "way",
+        "id": 28357771
+      },
+      "lat": 47.29,
+      "lon": 11.684,
+      "search": "Hüttegglift Weerberg"
+    },
+    {
+      "id": "imst",
+      "name": "Imst",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "way",
+        "id": 116388248
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Imst"
+    },
+    {
+      "id": "jochelspitze-lechtal",
+      "name": "Jöchelspitze - Lechtal",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "way",
+        "id": 30477553
+      },
+      "lat": 47.282,
+      "lon": 10.359,
+      "search": "Jöchelspitze - Lechtal"
+    },
+    {
+      "id": "kolsassberg",
+      "name": "Kolsassberg",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "relation",
+        "id": 78353
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Kolsassberg"
+    },
+    {
+      "id": "lienz-zettersfeld",
+      "name": "Lienz Zettersfeld",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 240058952
+      },
+      "lat": 46.864,
+      "lon": 12.789,
+      "search": "Lienz Zettersfeld"
+    },
+    {
+      "id": "loch-lomond",
+      "name": "Loch Lomond",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Loch Lomond"
+    },
+    {
+      "id": "mala-upa",
+      "name": "Mala Upa",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 50.735,
+      "lon": 15.822,
+      "search": "Mala Upa"
+    },
+    {
+      "id": "maplelag",
+      "name": "Maplelag Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Maplelag Resort"
+    },
+    {
+      "id": "marquette",
+      "name": "Marquette Mountain",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 46.5083,
+      "lon": -87.42,
+      "search": "Marquette Mountain"
+    },
+    {
+      "id": "minocqua-winter-park",
+      "name": "Minocqua Winter Park",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Minocqua Winter Park"
+    },
+    {
+      "id": "mittersill-pa-thurn-kitzbuhel",
+      "name": "Mittersill - Paß Thurn - Kitzbühel",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 343219545
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Mittersill - Paß Thurn - Kitzbühel"
+    },
+    {
+      "id": "mont-edouard",
+      "name": "Mont Edouard",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 48.25,
+      "lon": -70.5,
+      "search": "Mont Edouard"
+    },
+    {
+      "id": "mt-van-hoevenberg",
+      "name": "Mt Van Hoevenberg",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 44.217,
+      "lon": -73.925,
+      "search": "Mt Van Hoevenberg"
+    },
+    {
+      "id": "mt-washington",
+      "name": "Mt Washington",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 49.74,
+      "lon": -125.3,
+      "search": "Mt Washington"
+    },
+    {
+      "id": "nauders",
+      "name": "Nauders",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Nauders"
+    },
+    {
+      "id": "neunerkopfle-tannheim",
+      "name": "Neunerköpfle - Tannheim",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 307920745
+      },
+      "lat": 47.482,
+      "lon": 10.543,
+      "search": "Neunerköpfle - Tannheim"
+    },
+    {
+      "id": "norefjell",
+      "name": "Norefjell Ski Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 60.22,
+      "lon": 9.55,
+      "search": "Norefjell Ski Resort"
+    },
+    {
+      "id": "paul-bunyan-hill",
+      "name": "Paul Bunyan Ski Hill",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 45.326,
+      "lon": -88.524,
+      "search": "Paul Bunyan Ski Hill"
+    },
+    {
+      "id": "pebble-creek",
+      "name": "Pebble Creek Ski Area",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 42.78,
+      "lon": -112.39,
+      "search": "Pebble Creek Ski Area"
+    },
+    {
+      "id": "plain-valley-trails",
+      "name": "Plain Valley Ski Trails",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Plain Valley Ski Trails"
+    },
+    {
+      "id": "schattwald-zoblen-im-tannheimertal",
+      "name": "Schattwald - Zöblen im Tannheimertal",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Schattwald - Zöblen im Tannheimertal"
+    },
+    {
+      "id": "schwannerlifte-in-weerberg",
+      "name": "Schwannerlifte in Weerberg",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Schwannerlifte in Weerberg"
+    },
+    {
+      "id": "land",
+      "name": "Ski Land",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 65.05,
+      "lon": -147.41,
+      "search": "Ski Land"
+    },
+    {
+      "id": "skilifte-kirchdorf",
+      "name": "Skilifte Kirchdorf",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Skilifte Kirchdorf"
+    },
+    {
+      "id": "skilifte-knittel",
+      "name": "Skilifte Knittel",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Skilifte Knittel"
+    },
+    {
+      "id": "stoke",
+      "name": "Stoke Mountain",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Stoke Mountain"
+    },
+    {
+      "id": "treetops",
+      "name": "Treetops Resort",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": 45.038,
+      "lon": -84.592,
+      "search": "Treetops Resort"
+    },
+    {
+      "id": "turpin-meadow-ranch",
+      "name": "Turpin Meadow Ranch",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Turpin Meadow Ranch"
+    },
+    {
+      "id": "umhausen",
+      "name": "Umhausen",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": {
+        "type": "node",
+        "id": 240118541
+      },
+      "lat": null,
+      "lon": null,
+      "search": "Umhausen"
+    },
+    {
+      "id": "vogelsberg-aktivpark",
+      "name": "Vögelsberg Aktivpark",
+      "bucket": "unchecked",
+      "passes": [
+        "snow_card_tirol"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Vögelsberg Aktivpark"
+    },
+    {
+      "id": "winter4kids",
+      "name": "Winter4Kids",
+      "bucket": "unchecked",
+      "passes": [
+        "indy"
+      ],
+      "job": "Open OSM. If a winter_sports area exists, note the id for pipeline ingest. If pistes exist without an area, add landuse=winter_sports. If nothing exists, this is a real OSM add.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Winter4Kids"
+    },
+    {
+      "id": "abtenau-karkogel-sonnleiten",
+      "name": "Abtenau Karkogel / Sonnleiten",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Abtenau Karkogel / Sonnleiten"
+    },
+    {
+      "id": "bruson",
+      "name": "Bruson",
+      "bucket": "overpass_failed",
+      "passes": [
+        "snowpass_valais"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Bruson"
+    },
+    {
+      "id": "disentis",
+      "name": "Disentis",
+      "bucket": "overpass_failed",
+      "passes": [
+        "graubuenden_card"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Disentis"
+    },
+    {
+      "id": "espace-dent-blanche",
+      "name": "Espace",
+      "bucket": "overpass_failed",
+      "passes": [
+        "magic_pass"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": 46.022,
+      "lon": 7.481,
+      "search": "Espace"
+    },
+    {
+      "id": "la-parva",
+      "name": "La Parva",
+      "bucket": "overpass_failed",
+      "passes": [
+        "power_pass"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "La Parva"
+    },
+    {
+      "id": "lessach",
+      "name": "Lessach",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Lessach"
+    },
+    {
+      "id": "neusell",
+      "name": "Neusell",
+      "bucket": "overpass_failed",
+      "passes": [
+        "schneepass_zentralschweiz"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Neusell"
+    },
+    {
+      "id": "piesendorf-naglkopfl",
+      "name": "Piesendorf Naglköpfl",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Piesendorf Naglköpfl"
+    },
+    {
+      "id": "reit-im-winkl-winklmoosalm",
+      "name": "Reit im Winkl / Winklmoosalm",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Reit im Winkl / Winklmoosalm"
+    },
+    {
+      "id": "sandia-peak",
+      "name": "Sandia Peak",
+      "bucket": "overpass_failed",
+      "passes": [
+        "power_pass"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Sandia Peak"
+    },
+    {
+      "id": "torgon",
+      "name": "Torgon",
+      "bucket": "overpass_failed",
+      "passes": [
+        "snowpass_valais"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Torgon"
+    },
+    {
+      "id": "untersbergbahn",
+      "name": "Untersbergbahn",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Untersbergbahn"
+    },
+    {
+      "id": "winterpark-postalm",
+      "name": "Winterpark Postalm",
+      "bucket": "overpass_failed",
+      "passes": [
+        "superskicard"
+      ],
+      "job": "Overpass never returned JSON. Check OSM.org / iD at this place, then retag or add as needed.",
+      "osm": null,
+      "lat": null,
+      "lon": null,
+      "search": "Winterpark Postalm"
+    }
+  ]
+}
