@@ -229,6 +229,7 @@
       #lift-verification .question-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
       #lift-verification .question-actions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 13px system-ui, Roboto, sans-serif; cursor: pointer; }
       #lift-verification .question-actions button.leave { background: #eef4f7; }
+      #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; pointer-events: none; }
       #lift-verification:focus { outline: none; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
@@ -307,6 +308,7 @@
       <p class="thanks" hidden>Thanks for contributing to Global Ski Atlas.</p>
       <div class="results" aria-label="Current verification votes" hidden></div>
     </section>
+    <p id="play-data-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <!-- Sidebar menu: icon rail on the left edge, with panels that open beside it. -->
     <nav id="menu" aria-label="Game menu">
