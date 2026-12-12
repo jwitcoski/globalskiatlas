@@ -239,12 +239,12 @@ function generatePostHtml(post, bodyHtml, bySlug) {
   const mapGuide = !!post.mapGuide;
   const guideScript = post.guideScript || 'guide-maps.js';
   const mapHead = mapGuide
-    ? `\n  <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css" />
+    ? `\n  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="../css/index-hero-montage.css?v=59" />
   <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>`
     : '';
   const mapScripts = mapGuide
-    ? `\n  <script defer src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>\n  <script type="module" src="${guideScript}"></script>`
+    ? `\n  <script defer src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>\n  <script type="module" src="${guideScript}"></script>`
     : '';
 
   return `<!doctype html>

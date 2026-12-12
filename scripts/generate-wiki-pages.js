@@ -474,7 +474,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
   <link rel="stylesheet" href="/wiki/css/style.css?v=15"/>
   <link rel="stylesheet" href="/css/map-popups.css?v=4"/>
   <link rel="stylesheet" href="/css/index-hero-montage.css?v=59"/>
-  <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css">
   <script type="importmap">
     {
       "imports": {
@@ -563,12 +563,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
       two.parentNode.insertBefore(twenty, two);
     })(window, document, 'script', 'https://scripts.stay22.com/letmeallez.js');
   </script>
-  <script defer src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>
-  <script type="module">
-    import { config } from '/scripts/map-config.js';
-    window.MAPTILER_KEY = config.MAPTILER_KEY;
-    if (window.maptilersdk) maptilersdk.config.apiKey = config.MAPTILER_KEY;
-  </script>
+  <script defer src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>
   <script type="module" src="/wiki/js/resort-map-init.js?v=36"></script>
   <script type="module" src="/wiki/js/resort-map-layers.js?v=11"></script>
   <script src="/wiki/js/auth.js"></script>

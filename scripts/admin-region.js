@@ -2,7 +2,6 @@
  * Administrative-region helpers for wiki state/country maps:
  * geocode a polygon, mask the rest of the world, match resorts to the region.
  */
-import { config } from './map-config.js';
 import { getProp, COUNTRY_KEYS, STATE_KEYS } from './utils.js';
 
 const US_STATE_BY_ABBR = {
@@ -310,45 +309,6 @@ export function worldMaskFeature(geometry) {
   };
 }
 
-function featureLooksLike(feature, region) {
-  const featText = foldName(feature?.text || '');
-  if (region.pageType === 'country') {
-    return countriesMatch(feature?.text, region.country || region.title);
-  }
-  return statesMatch(feature?.text, region.state || region.title);
-}
-
-function pickGeocodeFeature(features, region) {
-  const list = Array.isArray(features) ? features : [];
-  const named = list.find((f) => featureLooksLike(f, region) && f.geometry && f.geometry.type !== 'Point')
-    || list.find((f) => f.geometry && f.geometry.type !== 'Point')
-    || list.find((f) => featureLooksLike(f, region))
-    || list[0];
-  return named || null;
-}
-
-function geometryFromFeature(feature) {
-  if (!feature) return null;
-  if (feature.geometry && (feature.geometry.type === 'Polygon' || feature.geometry.type === 'MultiPolygon')) {
-    return feature.geometry;
-  }
-  if (Array.isArray(feature.bbox) && feature.bbox.length >= 4) return bboxToPolygon(feature.bbox);
-  return null;
-}
-
-async function fetchMaptilerHit(region) {
-  const query = region.pageType === 'country'
-    ? (region.country || region.title || '')
-    : [region.state || region.title, region.country].filter(Boolean).join(', ');
-  if (!query) return null;
-  const types = region.pageType === 'country' ? 'country' : 'region';
-  const url = `https://api.maptiler.com/geocoding/${encodeURIComponent(query)}.json?key=${config.MAPTILER_KEY}&limit=5&types=${types}`;
-  const res = await fetch(url);
-  if (!res.ok) return null;
-  const data = await res.json();
-  return pickGeocodeFeature(data.features, region);
-}
-
 function osmIdFromRef(ref) {
   if (!ref || typeof ref !== 'string') return '';
   const m = ref.match(/^osm:([nwr])(\d+)$/i);
@@ -412,13 +372,7 @@ async function fetchLocalAdminBoundary(osmId, region) {
 
 export async function fetchAdminBoundary(region) {
   if (!region) return null;
-  let hit = null;
-  try {
-    hit = await fetchMaptilerHit(region);
-  } catch (err) {
-    console.warn('[admin-region] MapTiler geocode failed', err);
-  }
-  const osmId = osmIdFromRef(hit?.properties?.ref);
+  const osmId = osmIdFromRef(region?.osmRef);
   try {
     const local = await fetchLocalAdminBoundary(osmId, region);
     if (local) return local;
@@ -437,7 +391,7 @@ export async function fetchAdminBoundary(region) {
   } catch (err) {
     console.warn('[admin-region] Nominatim search failed', err);
   }
-  return geometryFromFeature(hit);
+  return null;
 }
 
 export function resortInRegion(properties, geometry, lon, lat, region) {

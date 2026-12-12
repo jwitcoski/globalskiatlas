@@ -4,8 +4,6 @@
 
 import { config } from "../map-config.js";
 
-const GEO_URL = `https://api.maptiler.com/geolocation/ip.json?key=${config.MAPTILER_KEY}`;
-
 export function haversineKm(lat1, lon1, lat2, lon2) {
   const r = 6371;
   const p1 = (lat1 * Math.PI) / 180;
@@ -19,7 +17,7 @@ export function haversineKm(lat1, lon1, lat2, lon2) {
 }
 
 export async function lookupIpLocation() {
-  const res = await fetch(GEO_URL);
+  const res = await fetch("https://ipapi.co/json/");
   if (!res.ok) throw new Error(`geolocation ${res.status}`);
   const loc = await res.json();
   const lat = Number(loc.latitude);
@@ -53,7 +51,7 @@ let centroidsPromise;
 async function loadSkiAreaCentroids() {
   if (!centroidsPromise) {
     centroidsPromise = (async () => {
-      const res = await fetch(config.SKI_AREAS_MAPTILER_URL);
+      const res = await fetch(config.SKI_AREAS_ANALYZED_GEOJSON_URL);
       if (!res.ok) throw new Error(`ski areas ${res.status}`);
       const gj = await res.json();
       const byWs = new Map();

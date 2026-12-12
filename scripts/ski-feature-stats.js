@@ -168,7 +168,7 @@ export function buildStatsIndexFromFeatures(pisteFeats, liftFeats) {
 /**
  * Stats from pistes and lifts painted in the current view.
  * querySourceFeatures walks every loaded tile and freezes the tab.
- * @param {maptilersdk.Map} map
+ * @param {maplibregl.Map} map
  */
 export function buildViewportStatsIndex(map) {
   if (typeof map?.queryRenderedFeatures !== 'function') return null;

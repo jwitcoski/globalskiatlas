@@ -262,13 +262,13 @@ function enrichWidthFromOsmPolygons(map, meta, point) {
 }
 
 /**
- * @param {maptilersdk.Map} map
- * @param {{ escapeHtml: (s: string) => string, tipEl?: HTMLElement, popup?: maptilersdk.Popup }} options
+ * @param {maplibregl.Map} map
+ * @param {{ escapeHtml: (s: string) => string, tipEl?: HTMLElement, popup?: maplibregl.Popup }} options
  */
 export function initSkiFeaturePopups(map, options = {}) {
   const escapeHtml = options.escapeHtml || ((s) => String(s));
   const tipEl = options.tipEl || document.getElementById('vt-tooltip');
-  const popup = options.popup || new maptilersdk.Popup({
+  const popup = options.popup || new maplibregl.Popup({
     maxWidth: '720px',
     closeButton: true,
     className: 'ski-feature-popup'

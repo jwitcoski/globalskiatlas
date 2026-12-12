@@ -121,7 +121,6 @@ function svgWrap(w, h, inner, credit, bg = "#f8fafc") {
 `;
 }
 
-const MAPTILER_KEY = "0P06ORgY8WvmMOnPr0p2";
 const OSM_WINTER_SPORTS_WAY = 45096232;
 
 function fetchBuf(url, headers = {}) {
@@ -205,7 +204,6 @@ async function writeWinterSportsOnAerial() {
   minLat -= padLat;
   maxLat += padLat;
 
-  // Static Maps 403 on this key; XYZ satellite-v2 tiles are allowed.
   const z = 15;
   const nPx = 2 ** z * 256;
   const worldPx = (lon, lat) => {
@@ -214,27 +212,6 @@ async function writeWinterSportsOnAerial() {
   };
   const [minPxX, minPxY] = worldPx(minLon, maxLat);
   const [maxPxX, maxPxY] = worldPx(maxLon, minLat);
-  const tx0 = Math.floor(minPxX / 256);
-  const ty0 = Math.floor(minPxY / 256);
-  const tx1 = Math.floor((maxPxX - 1) / 256);
-  const ty1 = Math.floor((maxPxY - 1) / 256);
-
-  let images = "";
-  for (let ty = ty0; ty <= ty1; ty++) {
-    for (let tx = tx0; tx <= tx1; tx++) {
-      const fname = `sat-${z}-${tx}-${ty}.jpg`;
-      const fpath = path.join(OUT, fname);
-      const buf = fs.existsSync(fpath)
-        ? fs.readFileSync(fpath)
-        : await fetchBuf(
-            `https://api.maptiler.com/tiles/satellite-v2/${z}/${tx}/${ty}.jpg?key=${MAPTILER_KEY}`
-          );
-      if (!fs.existsSync(fpath)) fs.writeFileSync(fpath, buf);
-      const href = `data:image/jpeg;base64,${buf.toString("base64")}`;
-      images += `<image href="${href}" x="${tx * 256}" y="${ty * 256}" width="256" height="256"/>\n`;
-    }
-  }
-
   const d = ring
     .map(([lon, lat], i) => {
       const [x, y] = worldPx(lon, lat);
@@ -244,20 +221,19 @@ async function writeWinterSportsOnAerial() {
 
   const vbW = maxPxX - minPxX;
   const vbH = maxPxY - minPxY;
-  const credit =
-    "MapTiler satellite. Overlay: OpenStreetMap landuse=winter_sports © OSM contributors (ODbL).";
+  const credit = "OpenStreetMap landuse=winter_sports © OSM contributors (ODbL).";
   const svg = `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="${minPxX.toFixed(1)} ${minPxY.toFixed(1)} ${vbW.toFixed(1)} ${vbH.toFixed(1)}" width="${W}" height="${H}" role="img">
-  ${images}
+  <rect x="${minPxX}" y="${minPxY}" width="${vbW}" height="${vbH}" fill="#f1f5f9"/>
   <path d="${d}" fill="#0f766e" fill-opacity="0.28" stroke="#5eead4" stroke-width="${(vbW / W) * 2.5}"/>
   <rect x="${minPxX + vbW * 0.014}" y="${minPxY + vbH * 0.02}" width="${vbW * 0.52}" height="${vbH * 0.12}" fill="#0f172a" fill-opacity="0.72"/>
   <text x="${minPxX + vbW * 0.025}" y="${minPxY + vbH * 0.065}" font-size="${vbH * 0.035}" font-weight="600" font-family="system-ui,Roboto,sans-serif" fill="#f8fafc">1. landuse=winter_sports</text>
   <text x="${minPxX + vbW * 0.025}" y="${minPxY + vbH * 0.108}" font-size="${vbH * 0.025}" font-family="system-ui,Roboto,sans-serif" fill="#e5e7eb">OSM way 45096232 · Montage Mountain Ski Area</text>
-  <text x="${minPxX + vbW * 0.014}" y="${maxPxY - vbH * 0.02}" font-size="${vbH * 0.022}" font-family="system-ui,Roboto,sans-serif" fill="#f8fafc">${credit}</text>
+  <text x="${minPxX + vbW * 0.014}" y="${maxPxY - vbH * 0.02}" font-size="${vbH * 0.022}" font-family="system-ui,Roboto,sans-serif" fill="#334155">${credit}</text>
 </svg>
 `;
   fs.writeFileSync(path.join(OUT, "01-area.svg"), svg);
-  console.log("wrote 01-area.svg with MapTiler satellite tiles z=" + z);
+  console.log("wrote 01-area.svg");
 }
 
 const area = load("ski-area-buffer.geojson");

@@ -81,7 +81,7 @@
         <link rel="stylesheet" href="./css/tailwind-build.css" />
         <link rel="stylesheet" href="css/index.css" />
         <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-        <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css">
+        <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css">
         <style>
             .fact-map { width: 280px; height: 280px; border-radius: 12px; overflow: hidden; }
             .fact-map.placeholder { background: #e5e7eb; display: flex; align-items: center; justify-content: center; color: #6b7280; font-size: 14px; }
@@ -344,7 +344,7 @@
             </div>
         </footer>
 
-        <script defer src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>
+        <script defer src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>
         <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
         <script>
             function toggleHeader() {
@@ -693,7 +693,7 @@
                         const lat = getLat(row);
                         const lon = getLon(row);
                         const el = document.getElementById(containerId);
-                        if (!el || typeof maptilersdk === 'undefined') return;
+                        if (!el || typeof maplibregl === 'undefined') return;
                         if (lat == null || lon == null) return;
                         if (factMapInstances[containerId]) {
                             factMapInstances[containerId].remove();
@@ -708,7 +708,7 @@
                             noControl: true
                         });
                         await addSkiPmtilesToMap(m, { pistesWidth: 3 });
-                        new maptilersdk.Marker({ color: '#0d9488' }).setLngLat([lon, lat]).addTo(m);
+                        new maplibregl.Marker({ color: '#0d9488' }).setLngLat([lon, lat]).addTo(m);
                         factMapInstances[containerId] = m;
                         m.jumpTo({ center: [lon, lat], zoom: 13 });
                         const canvas = el.querySelector('canvas');
@@ -785,8 +785,8 @@
                     let worldMapInstance = null;
                     async function initWorldMap() {
                         const el = document.getElementById('map-world');
-                        if (!el || typeof maptilersdk === 'undefined') {
-                            console.log('[SkiResortFacts] initWorldMap: skip (no el or maptilersdk)');
+                        if (!el || typeof maplibregl === 'undefined') {
+                            console.log('[SkiResortFacts] initWorldMap: skip (no el or maplibregl)');
                             return;
                         }
                         try {

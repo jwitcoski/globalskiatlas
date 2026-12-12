@@ -28,7 +28,7 @@
 </div>
 <div class="guide-visual">
 <div class="guide-map-host is-home" data-kind="area" data-center="-77.4136,42.7426" data-zoom="13.6"></div>
-<p class="guide-caption">MapTiler aerial and OSM way 320434895. The table is the live tag set from the OSM extract saved with this post.</p>
+<p class="guide-caption">OpenFreeMap context and OSM way 320434895. The table is the live tag set from the OSM extract saved with this post.</p>
 </div>
 </div>
 

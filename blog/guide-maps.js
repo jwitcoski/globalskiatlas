@@ -10,7 +10,7 @@ function waitForSdk(ms = 8000) {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const tick = () => {
-      if (window.maptilersdk) return resolve(true);
+      if (window.maplibregl) return resolve(true);
       if (Date.now() - t0 > ms) return resolve(false);
       requestAnimationFrame(tick);
     };

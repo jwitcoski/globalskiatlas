@@ -1,6 +1,6 @@
 /**
  * Road Trip Planner – MapLibre GL JS edition.
- * Routing via OSRM; geocoding via MapTiler; route + turn-by-turn directions on the map.
+ * Routing via OSRM; geocoding via Nominatim; route + turn-by-turn directions on the map.
  *
  * initRoadTripPlanner({ map, searchResorts, escapeHtml })
  */
@@ -189,20 +189,22 @@ export function initRoadTripPlanner({ map, searchResorts, escapeHtml, highlightT
     highlightTripResorts?.(rtpResortWaypoints.map((wp) => ({ lat: wp.lat, lng: wp.lng, name: wp.name })));
   }
 
-  // ── Geocoding (MapTiler — works in browser; Nominatim blocks missing User-Agent) ─
+  // Browser search via Nominatim; address details are used for country filters.
   async function rtpGeocode(address) {
-    const q = encodeURIComponent(address.trim());
-    const url = `https://api.maptiler.com/geocoding/${q}.json?key=${config.MAPTILER_KEY}&limit=1`;
-    const res = await fetch(url);
+    const params = new URLSearchParams({
+      q: address.trim(),
+      format: 'jsonv2',
+      addressdetails: '1',
+      limit: '1'
+    });
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?${params}`);
     if (!res.ok) throw new Error(`Geocoding failed (${res.status})`);
-    const data = await res.json();
-    const feat = data.features?.[0];
-    if (!feat?.geometry?.coordinates) return null;
-    const [lng, lat] = feat.geometry.coordinates;
-    const label = (feat.place_name || feat.text || address).split(',').slice(0, 2).join(',').trim();
-    const countryCtx = (feat.context || []).find((c) => String(c.id || '').startsWith('country.'));
-    const country = countryCtx?.text || undefined;
-    return { lat, lng, label, country };
+    const feat = (await res.json())[0];
+    const lat = Number(feat?.lat);
+    const lng = Number(feat?.lon);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const label = String(feat.display_name || address).split(',').slice(0, 2).join(',').trim();
+    return { lat, lng, label, country: feat.address?.country || undefined };
   }
 
   async function ensureHomeWaypointFromInput() {
@@ -485,7 +487,7 @@ export function initRoadTripPlanner({ map, searchResorts, escapeHtml, highlightT
       e.stopPropagation();
       clearHomeWaypoint();
     });
-    startMarker = new maptilersdk.Marker({ element: el, anchor: 'center' })
+    startMarker = new maplibregl.Marker({ element: el, anchor: 'center' })
       .setLngLat([rtpHomeWaypoint.lng, rtpHomeWaypoint.lat])
       .addTo(map);
   }
@@ -493,8 +495,8 @@ export function initRoadTripPlanner({ map, searchResorts, escapeHtml, highlightT
   function makeWaypointMarker(lng, lat, html, popupHtml) {
     const el = document.createElement('div');
     el.innerHTML = html;
-    const popup = new maptilersdk.Popup({ closeButton: false, offset: [0, -18] }).setHTML(popupHtml);
-    const marker = new maptilersdk.Marker({ element: el, anchor: 'bottom' })
+    const popup = new maplibregl.Popup({ closeButton: false, offset: [0, -18] }).setHTML(popupHtml);
+    const marker = new maplibregl.Marker({ element: el, anchor: 'bottom' })
       .setLngLat([lng, lat])
       .setPopup(popup)
       .addTo(map);
@@ -535,7 +537,7 @@ export function initRoadTripPlanner({ map, searchResorts, escapeHtml, highlightT
       const coords = route.geometry.coordinates;
       const bounds = coords.reduce(
         (b, c) => b.extend(c),
-        new maptilersdk.LngLatBounds(coords[0], coords[0])
+        new maplibregl.LngLatBounds(coords[0], coords[0])
       );
       map.fitBounds(bounds, { padding: 80, duration: 1000 });
 

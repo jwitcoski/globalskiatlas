@@ -1,13 +1,17 @@
 /**
- * Map and data URLs for ski atlas maps (MapTiler SDK, PMTiles, OSRM, etc.)
+ * Map and data URLs for ski atlas maps (MapLibre, PMTiles, OSRM, etc.)
  */
-const MAPTILER_KEY = '0P06ORgY8WvmMOnPr0p2';
+export const OPENFREEMAP_STYLES = {
+  liberty: 'https://tiles.openfreemap.org/styles/liberty',
+  bright: 'https://tiles.openfreemap.org/styles/bright',
+  positron: 'https://tiles.openfreemap.org/styles/positron'
+};
 const MAPBOX_ACCESS_TOKEN = '';
 
 const S3_OUTPUT = 'https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com';
 
 export const config = {
-  MAPTILER_KEY,
+  OPENFREEMAP_STYLES,
   MAPBOX_ACCESS_TOKEN,
 
   // ── PMTiles (Planetiler — all map display) ───────────────────────────────
@@ -15,7 +19,7 @@ export const config = {
   PMTILES_RESORT_URL:   `${S3_OUTPUT}/pmtiles/ski_resort_detail.pmtiles`,
 
   // Main-map dots. Written by the one-resort job from combined ski_areas_analyzed.
-  SKI_AREAS_MAPTILER_URL: `${S3_OUTPUT}/combined/ski_areas_analyzed.geojson`,
+  SKI_AREAS_ANALYZED_GEOJSON_URL: `${S3_OUTPUT}/combined/ski_areas_analyzed.geojson`,
 
   // ── Playable 3D ski game (worlds list; per-resort data lives under the same prefix)
   GAME_PLAY_WORLDS_URL: `${S3_OUTPUT}/game_play/worlds.json`,

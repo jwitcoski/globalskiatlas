@@ -10,8 +10,8 @@
   <link rel="stylesheet" href="./css/tailwind-build.css" />
   <link rel="stylesheet" href="css/index.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="preconnect" href="https://api.maptiler.com" crossorigin />
-  <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css" />
+  <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css" />
   <style>
     :root {
       --ops-bg: #eef1f4; --ops-surface: #fff; --ops-ink: #14202b; --ops-muted: #4b5563;
@@ -246,7 +246,7 @@
             <button type="button" class="ico" id="map-reset" aria-label="Reset map">Reset</button>
             <button type="button" class="ico" id="map-done" aria-pressed="true" title="Finished sweep regions">Done</button>
           </div>
-          <div id="map" role="img" aria-label="Worker locations on MapTiler winter map"></div>
+          <div id="map" role="img" aria-label="Worker locations on OpenFreeMap"></div>
           <div class="map-cap" id="map-cap">Workers</div>
         </div>
         <div class="tiles" id="tiles"></div>
@@ -308,16 +308,13 @@
 
   <script src="scripts/header-toggle.js"></script>
   <script src="scripts/site-nav.js?v=7" defer></script>
-  <script src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>
+  <script src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>
   <script type="module">
-    import { config } from './scripts/map-config.js';
     import { addSkiPmtilesToMap } from './scripts/pmtiles-core.js';
-    window.__gsaMaptilerKey = config.MAPTILER_KEY;
-    if (typeof maptilersdk !== 'undefined') maptilersdk.config.apiKey = config.MAPTILER_KEY;
     window.__gsaAttachSkiPmtiles = function (map) {
       return addSkiPmtilesToMap(map, { includeResortDetail: false });
     };
-    window.dispatchEvent(new Event('gsa-maptiler-ready'));
+    window.dispatchEvent(new Event('gsa-maplibre-ready'));
   </script>
   <script>
 (function () {
@@ -447,15 +444,14 @@
     var q = geocodeQuery(slugOrLabel);
     if (!q) return Promise.resolve(null);
     if (geoPending[q]) return geoPending[q];
-    var key = window.__gsaMaptilerKey;
-    if (!key) return Promise.resolve(null);
-    geoPending[q] = fetch('https://api.maptiler.com/geocoding/' + encodeURIComponent(q) + '.json?key=' + encodeURIComponent(key) + '&limit=1')
+    geoPending[q] = fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q=' + encodeURIComponent(q))
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (data) {
-        var f = data && data.features && data.features[0];
-        var c = f && f.center;
-        if (!c || c.length < 2) return null;
-        var geo = { lon: c[0], lat: c[1], precision: 'region' };
+        var f = data && data[0];
+        var lon = Number(f && f.lon);
+        var lat = Number(f && f.lat);
+        if (!Number.isFinite(lon) || !Number.isFinite(lat)) return null;
+        var geo = { lon: lon, lat: lat, precision: 'region' };
         rememberGeo(slugOrLabel, geo);
         return geo;
       })
@@ -562,7 +558,7 @@
         p.textContent = line;
         html.appendChild(p);
       });
-      new maptilersdk.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(html).addTo(basemap);
+      new maplibregl.Popup({ offset: 8 }).setLngLat(e.lngLat).setDOMContent(html).addTo(basemap);
       if (w) setCap(w);
     });
     basemap.on('mouseenter', 'regions-fill', function () { basemap.getCanvas().style.cursor = 'pointer'; });
@@ -926,7 +922,7 @@
     };
   }
 
-  /* ---------- map (same MapTiler winter tiles as the rest of the site) ---------- */
+  /* ---------- OpenFreeMap worker basemap ---------- */
   function colorFor(w) {
     if (w.state === 'error') return 'var(--bad)';
     if (w.state === 'idle') return 'var(--wait)';
@@ -940,46 +936,20 @@
     if (w.id === 'gis_home' || w.id === 'ai_home') return 'H';
     return 'S';
   }
-  function osmRasterStyle() {
-    return {
-      version: 8,
-      sources: {
-        osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap' }
-      },
-      layers: [{ id: 'osm', type: 'raster', source: 'osm' }]
-    };
-  }
-  function winterRasterStyle(key) {
-    return {
-      version: 8,
-      sources: {
-        raster: {
-          type: 'raster',
-          tiles: ['https://api.maptiler.com/maps/winter-v4/256/{z}/{x}/{y}.png?key=' + key],
-          tileSize: 256,
-          attribution: '© MapTiler © OpenStreetMap'
-        }
-      },
-      layers: [{ id: 'raster', type: 'raster', source: 'raster' }]
-    };
-  }
+  var openFreeMapStyle = 'https://tiles.openfreemap.org/styles/liberty';
   function ensureMap() {
     if (basemap) {
       try { basemap.resize(); } catch (e) {}
       return Promise.resolve(basemap);
     }
-    if (typeof maptilersdk === 'undefined') return Promise.resolve(null);
-    var key = window.__gsaMaptilerKey || '';
-    if (key) maptilersdk.config.apiKey = key;
-    var style = key ? ((maptilersdk.MapStyle && maptilersdk.MapStyle.WINTER) || winterRasterStyle(key)) : osmRasterStyle();
-    basemap = new maptilersdk.Map({
+    if (typeof maplibregl === 'undefined') return Promise.resolve(null);
+    basemap = new maplibregl.Map({
       container: 'map',
-      style: style,
+      style: openFreeMapStyle,
       center: [12, 30],
       zoom: 1.3,
       minZoom: 0,
-      maxZoom: 12,
-      navigationControl: false
+      maxZoom: 12
     });
     return new Promise(function (resolve) {
       var done = function () {
@@ -1027,8 +997,8 @@
     return box;
   }
   function addMark(lngLat, node, w) {
-    var popup = new maptilersdk.Popup({ closeButton: true, offset: 18, maxWidth: '260px' }).setDOMContent(popupBody(w));
-    var m = new maptilersdk.Marker({ element: node, anchor: 'center' })
+    var popup = new maplibregl.Popup({ closeButton: true, offset: 18, maxWidth: '260px' }).setDOMContent(popupBody(w));
+    var m = new maplibregl.Marker({ element: node, anchor: 'center' })
       .setLngLat(lngLat)
       .setPopup(popup)
       .addTo(basemap);
@@ -1041,7 +1011,7 @@
   function syncMarkers(model) {
     mapMarkers.forEach(function (m) { try { m.remove(); } catch (e) {} });
     mapMarkers = [];
-    if (!basemap || typeof maptilersdk === 'undefined') return;
+    if (!basemap || typeof maplibregl === 'undefined') return;
     var unknown = document.getElementById('unknown');
     unknown.textContent = '';
     if (basemap.getLayer && basemap.getLayer('next-line')) {
@@ -1574,12 +1544,7 @@
     if (view) paint(view, true);
   }).catch(function () {});
 
-  window.addEventListener('gsa-maptiler-ready', function () {
-    var key = window.__gsaMaptilerKey;
-    if (key && typeof maptilersdk !== 'undefined') maptilersdk.config.apiKey = key;
-    if (basemap && key) {
-      try { basemap.setStyle(maptilersdk.MapStyle.WINTER || winterRasterStyle(key)); } catch (e) {}
-    }
+  window.addEventListener('gsa-maplibre-ready', function () {
     if (view) {
       if (basemap && basemap.once) basemap.once('idle', function () { renderMap(view); });
       else renderMap(view);

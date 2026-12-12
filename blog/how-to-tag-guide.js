@@ -1,25 +1,10 @@
 /**
- * One MapTiler map per tagging-guide example. Scroll zoom is off so the page can scroll.
+ * One OpenFreeMap per tagging-guide example. Scroll zoom is off so the page can scroll.
  */
 import { createMapLibre } from "../scripts/map-core.js";
 import { addSkiPmtilesToMap, SKI_PMTILES_LAYERS } from "../scripts/pmtiles-core.js";
 import { pisteLineColorExpression } from "../scripts/map-colors.js";
-import { config } from "../scripts/map-config.js";
-
-const SAT_STYLE = {
-  version: 8,
-  sources: {
-    sat: {
-      type: "raster",
-      tiles: [
-        `https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${config.MAPTILER_KEY}`,
-      ],
-      tileSize: 256,
-      attribution: "© MapTiler © OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "sat", type: "raster", source: "sat" }],
-};
+const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
 
 const OSM_XML = new URL("./images/how-to-tag/osm-way-45096232.xml", import.meta.url);
 
@@ -78,11 +63,11 @@ function popupHtml(title, props) {
 }
 
 function waitForSdk(ms = 8000) {
-  if (typeof maptilersdk !== "undefined") return Promise.resolve(true);
+  if (typeof maplibregl !== "undefined") return Promise.resolve(true);
   return new Promise((resolve) => {
     const t0 = Date.now();
     const t = setInterval(() => {
-      if (typeof maptilersdk !== "undefined") {
+      if (typeof maplibregl !== "undefined") {
         clearInterval(t);
         resolve(true);
       } else if (Date.now() - t0 > ms) {
@@ -339,7 +324,7 @@ async function bootKindMap(host, fc, idx) {
   const parsed = parseHost(host);
   const { map } = await createMapLibre({
     containerId: holder.id,
-    style: SAT_STYLE,
+    style: BASEMAP_STYLE,
     center: parsed.center,
     zoom: parsed.zoom,
     noControl: true,

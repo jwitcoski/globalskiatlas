@@ -5,23 +5,9 @@
 import { createMapLibre } from "../scripts/map-core.js";
 import { addSkiPmtilesToMap, SKI_PMTILES_LAYERS } from "../scripts/pmtiles-core.js";
 import { pisteLineColorExpression } from "../scripts/map-colors.js";
-import { config } from "../scripts/map-config.js";
 import { loadSkiAreasAnalyzed } from "../scripts/geoparquet-browser.js";
 
-const SAT_STYLE = {
-  version: 8,
-  sources: {
-    sat: {
-      type: "raster",
-      tiles: [
-        `https://api.maptiler.com/tiles/satellite-v2/{z}/{x}/{y}.jpg?key=${config.MAPTILER_KEY}`,
-      ],
-      tileSize: 256,
-      attribution: "© MapTiler © OpenStreetMap contributors",
-    },
-  },
-  layers: [{ id: "sat", type: "raster", source: "sat" }],
-};
+const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/bright";
 
 const OSM_XML = new URL("./images/how-pipeline/osm-way-320434895.xml", import.meta.url);
 const BRISTOL_ID = "320434895";
@@ -89,7 +75,7 @@ function waitForSdk(ms = 8000) {
   return new Promise((resolve) => {
     const t0 = Date.now();
     const tick = () => {
-      if (window.maptilersdk) return resolve(true);
+      if (window.maplibregl) return resolve(true);
       if (Date.now() - t0 > ms) return resolve(false);
       requestAnimationFrame(tick);
     };
@@ -143,7 +129,7 @@ async function bootAreaMap(host, area, idx) {
   const parsed = parseHost(host);
   const { map } = await createMapLibre({
     containerId: holder.id,
-    style: SAT_STYLE,
+    style: BASEMAP_STYLE,
     center: parsed.center,
     zoom: parsed.zoom,
     noControl: true,
@@ -170,7 +156,7 @@ async function bootSatSkiMap(host, idx) {
   const parsed = parseHost(host);
   const { map } = await createMapLibre({
     containerId: holder.id,
-    style: SAT_STYLE,
+    style: BASEMAP_STYLE,
     center: parsed.center,
     zoom: parsed.zoom,
     noControl: true,

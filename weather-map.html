@@ -34,19 +34,19 @@
     })(window, document, 'script', 'https://scripts.stay22.com/letmeallez.js');
   </script>
   <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
-  <title>Ski Resort Weather Map – Live Precipitation, Radar & Forecast | Global Ski Atlas</title>
-  <meta name="description" content="Interactive ski resort weather map with live precipitation, radar, temperature, wind & pressure. Find the wettest ski resort in the last or next 24 hours. Plan your ski trip with forecasts for 3,000+ ski areas worldwide." />
+  <title>Ski Resort Map | Global Ski Atlas</title>
+  <meta name="description" content="Interactive OpenFreeMap of ski resorts, trails, and lifts worldwide." />
   <!-- Open Graph -->
-  <meta property="og:title" content="Ski Resort Weather Map – Live Precipitation, Radar & Forecast | Global Ski Atlas" />
-  <meta property="og:description" content="Interactive ski resort weather map with live precipitation, radar, temperature, wind & pressure. Find the wettest ski resort in the last or next 24 hours. Plan your ski trip with forecasts for ski areas worldwide." />
+  <meta property="og:title" content="Ski Resort Map | Global Ski Atlas" />
+  <meta property="og:description" content="Interactive OpenFreeMap of ski resorts worldwide." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://globalskiatlas.com/weather-map.html" />
   <meta property="og:image" content="https://globalskiatlas.com/assets/og-banner.png" />
   <meta property="og:site_name" content="Global Ski Atlas" />
   <!-- Twitter Card -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Ski Resort Weather Map – Live Precipitation, Radar & Forecast | Global Ski Atlas" />
-  <meta name="twitter:description" content="Interactive ski resort weather map with precipitation, radar, temperature & wind. Find the wettest ski resort in the last or next 24 hours." />
+  <meta name="twitter:title" content="Ski Resort Map | Global Ski Atlas" />
+  <meta name="twitter:description" content="Interactive OpenFreeMap of ski resorts worldwide." />
   <meta name="twitter:image" content="https://globalskiatlas.com/assets/og-banner.png" />
   <!-- Canonical -->
   <link rel="canonical" href="https://globalskiatlas.com/weather-map.html" />
@@ -55,9 +55,9 @@
   {
     "@context": "https://schema.org",
     "@type": "WebApplication",
-    "name": "Ski Resort Weather Map",
+    "name": "Ski Resort Map",
     "url": "https://globalskiatlas.com/weather-map.html",
-    "description": "Interactive weather map for ski resorts worldwide. Live precipitation, radar, temperature, wind and pressure forecasts. Find the wettest ski resort in the last or next 24 hours.",
+    "description": "Interactive map of ski resorts worldwide.",
     "applicationCategory": "TravelApplication",
     "operatingSystem": "Web"
   }
@@ -69,7 +69,7 @@
     integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
     crossorigin="anonymous"
   />
-  <link href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css" rel="stylesheet" />
+  <link href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css" rel="stylesheet" />
   <link rel="stylesheet" href="./css/tailwind-build.css" />
   <link rel="stylesheet" href="css/index.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -111,9 +111,6 @@
     #time-slider { width: 100%; height: fit-content; left: 0; right: 0; z-index: 1; filter: drop-shadow(0 0 7px #000a); margin-top: 10px; }
     #buttons { width: auto; margin: 0 10px; padding: 0; position: absolute; top: 50px; left: 0; z-index: 99; list-style: none; }
     .button { display: block; position: relative; margin: 10px 0 0 0; font-size: 0.9em; }
-    .maptiler-gl-popup.ski-resort-hover-popup .maptiler-gl-popup-content { padding: 8px 10px; font-size: 13px; }
-    .maptiler-gl-popup.ski-resort-hover-popup .tt-name { font-weight: 600; }
-    .maptiler-gl-popup.ski-resort-hover-popup .tt-hint { color: #94a3b8; font-size: 11px; margin-top: 2px; }
     #ski-resort-legend {
       position: fixed;
       bottom: 80px;
@@ -155,7 +152,7 @@
   </style>
 </head>
 <body class="tw-flex tw-min-h-[100vh] tw-flex-col tw-bg-[#fff]">
-  <h1 class="tw-sr-only">Ski Resort Weather Map – Live precipitation, radar, temperature and wind forecasts on 3,000+ ski areas worldwide | Global Ski Atlas</h1>
+  <h1 class="tw-sr-only">Ski Resort Map | Global Ski Atlas</h1>
   <header
     class="tw-absolute tw-top-0 tw-z-[100] tw-flex tw-h-[60px] tw-w-full tw-bg-opacity-0 
            tw-px-[5%] max-lg:tw-mr-auto max-lg:tw-px-4 lg:tw-justify-around"
@@ -200,7 +197,7 @@
             <a class="header-links" href="resort-tier-rank.html" role="menuitem">Tier Ranking</a>
         </div>
       </div>
-      <a class="header-links" href="weather-map.html">Weather</a>
+      <a class="header-links" href="weather-map.html">Resort Map</a>
         <a class="header-links" href="/playable/">Ski Game</a>
         <a class="header-links" href="skiing-ai.html">AI Assistant</a>
         <a class="header-links" href="blog/index.html">Blog</a>
@@ -217,19 +214,6 @@
   </header>
 
   <div class="weather-map-wrapper tw-flex tw-flex-1 tw-min-h-0">
-  <div id="unit-switch" aria-label="Units">
-    <button type="button" id="unit-metric" class="active">Metric (mm, °C)</button>
-    <button type="button" id="unit-imperial">Imperial (in, °F)</button>
-  </div>
-
-  <div id="time-info">
-    <span id="time-text"></span>
-    <button id="play-pause-bt" class="btn btn-primary btn-sm time-button">Play 3600x</button>
-    <input type="range" id="time-slider" min="0" max="11" step="1">
-  </div>
-
-  <div id="variable-name">Radar</div>
-  <div id="pointer-data"></div>
   <div id="map">
     <div id="ski-resort-legend">
       <details class="legend-fold" id="ski-legend-fold">
@@ -266,21 +250,11 @@
         document.getElementById('ski-legend-fold').open = true;
       }
     </script>
-    <ul id="buttons">
-      <li id="precipitation" class="btn btn-primary button"><i class="bi bi-cloud-rain me-2"></i>Precipitation</li>
-      <li id="pressure" class="btn btn-primary button"><i class="bi bi-speedometer2 me-2"></i>Pressure</li>
-      <li id="radar" class="btn btn-primary button"><i class="bi bi-broadcast me-2"></i>Radar</li>
-      <li id="temperature" class="btn btn-primary button"><i class="bi bi-thermometer-half me-2"></i>Temperature</li>
-      <li id="wind" class="btn btn-primary button"><i class="bi bi-wind me-2"></i>Wind</li>
-      <li><button type="button" id="find-wettest-resort" class="btn btn-primary btn-sm button" style="margin-top:14px"><i class="bi bi-droplet me-2"></i>Find wettest resort in last 24h</button></li>
-      <li><button type="button" id="find-wettest-resort-next" class="btn btn-primary btn-sm button" style="margin-top:14px"><i class="bi bi-droplet me-2"></i>Find wettest resort in next 24h</button></li>
-    </ul>
   </div>
   </div>
 
   <script src="scripts/header-toggle.js"></script>
-  <script defer src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>
-  <script defer src="https://cdn.maptiler.com/maptiler-weather/v3.1.1/maptiler-weather.umd.min.js"></script>
+  <script defer src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>
   <script type="module" src="scripts/weather-map.js"></script>
 <script src="scripts/site-nav.js?v=7" defer></script>
 </body>

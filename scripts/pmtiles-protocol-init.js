@@ -1,11 +1,11 @@
 /**
- * Register pmtiles:// before the main map module runs (MapTiler UMD must load first).
+ * Register pmtiles:// before the main map module runs.
  */
 import { initPmtilesProtocol } from './pmtiles-core.js';
 
-const sdk = typeof maptilersdk !== 'undefined' ? maptilersdk : null;
+const sdk = typeof maplibregl !== 'undefined' ? maplibregl : null;
 if (!sdk) {
-  throw new Error('[PMTiles] maptilersdk not loaded — include maptiler-sdk.umd.min.js before this module');
+  throw new Error('[PMTiles] maplibregl not loaded — include maplibre-gl.js before this module');
 }
 
 await initPmtilesProtocol(sdk);

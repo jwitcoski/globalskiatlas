@@ -1,5 +1,5 @@
 /**
- * Resort comparison index (trails, lifts, acreage) from MapTiler catalog.
+ * Resort comparison index (trails, lifts, acreage) from the atlas catalog.
  */
 import {
   getProp,

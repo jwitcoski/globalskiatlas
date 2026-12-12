@@ -1,5 +1,5 @@
 /**
- * Ski resort map – MapTiler SDK + Planetiler PMTiles.
+ * Ski resort map – OpenFreeMap + Planetiler PMTiles.
  * Data: ski_areas_analyzed / ski_areas / pistes / lifts from PMTiles; resort detail at z12+.
  */
 import { config } from './map-config.js';
@@ -327,9 +327,9 @@ export async function initSkiResortMap(options = {}) {
       el.className = 'olympic-rings-marker';
       el.style.cssText = 'background:#fff;border-radius:50%;padding:2px;box-shadow:0 1px 4px rgba(0,0,0,0.3);line-height:0;cursor:default;';
       el.innerHTML = olympicRingsSvg;
-      new maptilersdk.Marker({ element: el })
+      new maplibregl.Marker({ element: el })
         .setLngLat([host.lon, host.lat])
-        .setPopup(new maptilersdk.Popup({ closeButton: false, offset: [0, -12] }).setHTML(`${host.name} – Milan–Cortina 2026`))
+        .setPopup(new maplibregl.Popup({ closeButton: false, offset: [0, -12] }).setHTML(`${host.name} – Milan–Cortina 2026`))
         .addTo(map);
     });
   }
@@ -725,7 +725,7 @@ export async function initSkiResortMap(options = {}) {
     const lat = Number(lngLat?.lat);
     const lng = Number(lngLat?.lng);
     if (!tripPopup) {
-      tripPopup = new maptilersdk.Popup({ closeButton: true, maxWidth: '240px', className: 'rtp-add-popup' });
+      tripPopup = new maplibregl.Popup({ closeButton: true, maxWidth: '240px', className: 'rtp-add-popup' });
     }
     tripPopup
       .setLngLat(lngLat)

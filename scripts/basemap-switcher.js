@@ -1,10 +1,10 @@
 /**
- * Basemap picker — swaps MapTiler style and re-applies ski overlays.
+ * Basemap picker — swaps OpenFreeMap style and re-applies ski overlays.
  */
 import { BASEMAP_OPTIONS, getBasemapStyle, getSavedBasemapId, BASEMAP_STORAGE_KEY } from './basemap-options.js';
 
 /**
- * @param {maptilersdk.Map} map
+ * @param {maplibregl.Map} map
  * @param {{ restoreOverlays?: () => Promise<void>|void, containerId?: string }} [options]
  */
 export function initBasemapSwitcher(map, options = {}) {

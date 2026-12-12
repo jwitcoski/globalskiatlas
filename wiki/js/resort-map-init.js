@@ -1,17 +1,17 @@
 /**
- * Wiki resort live map — MapTiler SDK + PMTiles.
+ * Wiki resort live map — OpenFreeMap + MapLibre + PMTiles.
  * Call window.initResortMap(lat, lon, pageId, zoom, extras) from script.js.
  */
 import { createMapLibre } from '../../scripts/map-core.js';
 import { addSkiPmtilesToMap, SKI_PMTILES_LAYERS } from '../../scripts/pmtiles-core.js';
 import { initSkiResortMap } from '../../scripts/ski-resort-map-ml.js?v=32';
 
-function waitForMaptilerSdk(ms = 4000) {
-  if (typeof maptilersdk !== 'undefined') return Promise.resolve(true);
+function waitForMapLibre(ms = 4000) {
+  if (typeof maplibregl !== 'undefined') return Promise.resolve(true);
   return new Promise((resolve) => {
     const started = Date.now();
     const t = setInterval(() => {
-      if (typeof maptilersdk !== 'undefined') {
+      if (typeof maplibregl !== 'undefined') {
         clearInterval(t);
         resolve(true);
       } else if (Date.now() - started > ms) {
@@ -41,7 +41,7 @@ export async function initResortMap(lat, lon, pageId, zoom, extras) {
   var region = extras && extras.region ? extras.region : null;
   var useZoom = zoom != null && !isNaN(Number(zoom)) ? Number(zoom) : (region ? 3 : 11);
 
-  const sdkReady = await waitForMaptilerSdk();
+  const sdkReady = await waitForMapLibre();
   if (lat == null || lon == null || !sdkReady) {
     var tabLive = document.getElementById('tab-live');
     if (tabLive) tabLive.style.display = 'none';
@@ -99,7 +99,7 @@ export async function initResortMap(lat, lon, pageId, zoom, extras) {
   window.RESORT_MAP_INSTANCE = m;
 
   if (useZoom >= 10) {
-    new maptilersdk.Marker({ color: '#1a365d' }).setLngLat([lon, lat]).addTo(m);
+    new maplibregl.Marker({ color: '#1a365d' }).setLngLat([lon, lat]).addTo(m);
   }
 
   m.flyTo({ center: [lon, lat], zoom: Math.max(useZoom, 13), duration: 800 });

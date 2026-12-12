@@ -52,7 +52,7 @@
   <link rel="stylesheet" href="../css/index.css" />
   <link rel="stylesheet" href="../css/blog.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.css" />
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css" />
   <link rel="stylesheet" href="../css/index-hero-montage.css?v=59" />
   <script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"BlogPosting","headline":"How to Tag a Ski Resort in OpenStreetMap (So It Shows Up in the Atlas)","description":"Ten steps from an OSM account to a mapped ski hill, using Montage Mountain as the example.","datePublished":"2026-08-10","dateModified":"2026-08-10","author":{"@type":"Organization","name":"Global Ski Atlas"},"publisher":{"@type":"Organization","name":"Global Ski Atlas","logo":{"@type":"ImageObject","url":"https://globalskiatlas.com/assets/logo.webp"}},"mainEntityOfPage":{"@type":"WebPage","@id":"https://globalskiatlas.com/blog/how-to-tag-a-ski-resort-in-openstreetmap.html"},"image":"https://globalskiatlas.com/assets/og-banner.png"}</script>
@@ -131,7 +131,7 @@
 <div class="hero-montage-embed guide-clay-embed" id="guide-clay-embed">
 <div id="guide-clay-stage" class="hero-montage-stage" aria-label="Montage Mountain 3D map"></div>
 </div>
-<p class="guide-caption">Montage in 3D. <a href="/playable/diorama.html?world=montage_mountain_pa">Open the playable scene</a> if you want to ski it.</p>
+<p class="guide-caption">Montage in 3D. <a href="/playable/?resort=montage_mountain_pa">Open the playable scene</a> if you want to ski it.</p>
 </div>
 </div>
 <div class="guide-step guide-step--flip">
@@ -164,12 +164,12 @@
 <div class="guide-copy">
 <h2>Step 2. Tag the resort boundary</h2>
 <p>The first object you draw is a closed way around the hill, and the tag on that way is <code>landuse=winter_sports</code>. That polygon is the ski area in OSM. Everything later in this guide (woods, buildings, roads, lifts, trails) should sit inside it or clearly belong to the same operation. On Montage the way is 45096232, named Montage Mountain Ski Area. In iD, click around the signed in-bounds terrain and the base that the resort actually runs, then close the way so the first node and the last node are the same point. A line that does not close is not an area, and the atlas cannot treat it as a resort.</p>
-<p>Follow ropes, trail-map edges, and the lower carpets that still belong to the hill. Do not swallow the next ridge because the satellite snow looks continuous, and do not stop at the parking-lot curb if the learning slope is still part of the ticket. An oversized polygon inflates mapped acres in every stats table that reads OSM. An undersized one leaves chairs and runs floating outside the area, which is how lifts get orphaned in extracts. The teal outline on the map here is that OSM way, drawn on MapTiler aerial. It is not the 1000-foot analysis buffer the atlas adds later for joining nearby geometry.</p>
+<p>Follow ropes, trail-map edges, and the lower carpets that still belong to the hill. Do not swallow the next ridge because the satellite snow looks continuous, and do not stop at the parking-lot curb if the learning slope is still part of the ticket. An oversized polygon inflates mapped acres in every stats table that reads OSM. An undersized one leaves chairs and runs floating outside the area, which is how lifts get orphaned in extracts. The teal outline on the map here is that OSM way, drawn over OpenFreeMap context. It is not the 1000-foot analysis buffer the atlas adds later for joining nearby geometry.</p>
 <p>While the way is selected, add every contact field you can verify from the resort website or a sign on the building: <code>name</code>, <code>website</code>, <code>phone</code>, <code>email</code>, <code>operator</code>, and <code>sport=skiing</code> when that is what they sell. Copy the URL and the phone number as they are published. Do not invent a website because a search result looked close. Those tags ride with the area into search boxes and info panels in any app that reads the object, including this atlas after the next ingest. Trees are next, and you can see them on the same aerial without a trail map.</p>
 </div>
 <div class="guide-visual">
 <div class="guide-map-host is-home" data-kind="area" data-center="-75.6587,41.3532" data-zoom="14"></div>
-<p class="guide-caption">MapTiler aerial, OSM way 45096232. The popup lists every tag currently on that polygon. Click the fill for the tags.</p>
+<p class="guide-caption">OpenFreeMap context, OSM way 45096232. The popup lists every tag currently on that polygon. Click the fill for the tags.</p>
 </div>
 </div>
 <div class="guide-step">
@@ -359,7 +359,7 @@
     </div>
   </footer>
   <script src="../index.js"></script>
-  <script defer src="https://cdn.maptiler.com/maptiler-sdk-js/v3.10.2/maptiler-sdk.umd.min.js"></script>
+  <script defer src="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.js"></script>
   <script type="module" src="how-to-tag-guide.js"></script>
   <script src="../scripts/site-nav.js?v=7" defer></script>
 </body>

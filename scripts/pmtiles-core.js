@@ -1,5 +1,5 @@
 /**
- * Shared PMTiles protocol + ski layer wiring for MapTiler SDK maps.
+ * Shared PMTiles protocol + ski layer wiring for MapLibre maps.
  */
 import { config } from './map-config.js';
 import { ATLAS_COLORS, PISTE_LINE_COLOR } from './map-colors.js';
@@ -70,13 +70,13 @@ async function loadPmtilesLib() {
   return import('./vendor/pmtiles.esm.js');
 }
 
-/** Register pmtiles:// protocol once (MapTiler SDK extends MapLibre). */
+/** Register the pmtiles:// protocol once. */
 export async function initPmtilesProtocol(sdk) {
   if (protocolReady) return protocolReady;
   protocolReady = (async () => {
-    const lib = sdk ?? (typeof maptilersdk !== 'undefined' ? maptilersdk : null);
+    const lib = sdk ?? (typeof maplibregl !== 'undefined' ? maplibregl : null);
     if (!lib?.addProtocol) {
-      throw new Error('[PMTiles] addProtocol missing — load maptiler-sdk.umd.min.js first');
+      throw new Error('[PMTiles] addProtocol missing — load maplibre-gl.js first');
     }
 
     const { Protocol, PMTiles } = await loadPmtilesLib();
@@ -556,7 +556,7 @@ export function detachBoundaryOverlay(map) {
   map.__boundarySyncTimer = null;
 }
 
-/** Style layers to stack on a MapTiler WINTER basemap (insert below labels when possible). */
+/** Style layers to stack on an OpenFreeMap basemap (insert below labels when possible). */
 export function getSkiPmtilesLayerDefs(options = {}) {
   const {
     liftsColor = ATLAS_COLORS.lift,
@@ -702,7 +702,7 @@ export function getSkiPmtilesLayerDefs(options = {}) {
  * @returns {Promise<void>}
  */
 export async function addSkiPmtilesToMap(map, options = {}) {
-  const sdk = options.sdk ?? maptilersdk;
+  const sdk = options.sdk ?? maplibregl;
   await initPmtilesProtocol(sdk);
 
   const overviewUrl = options.overviewUrl ?? config.PMTILES_OVERVIEW_URL;
@@ -904,7 +904,7 @@ export function attachPmtilesDebugLogging(map) {
   pmtilesLog('debug logging attached (move map to sample viewport)');
 }
 
-/** Standalone style (PMTilestest / no MapTiler basemap). */
+/** Standalone style (PMTilestest / no OpenFreeMap basemap). */
 export function buildSkiPmtilesStyle(overviewUrl, detailUrl, showBasemap = false) {
   return {
     version: 8,
@@ -980,7 +980,7 @@ export async function fetchSkiAreaCatalog() {
   if (!skiAreaCatalogPromise) {
     skiAreaCatalogPromise = (async () => {
       const t0 = performance.now();
-      const r = await fetch(config.SKI_AREAS_MAPTILER_URL);
+      const r = await fetch(config.SKI_AREAS_ANALYZED_GEOJSON_URL);
       if (!r.ok) throw new Error(`Ski areas catalog fetch failed: ${r.status}`);
       const gj = await r.json();
       const rows = (gj.features || []).map((f) => ({
@@ -997,7 +997,7 @@ export async function fetchSkiAreaCatalog() {
 
 /**
  * Query features from a PMTiles vector layer by panning a grid (stats / lookup).
- * @param {maptilersdk.Map} map - map with ski-overview source already loaded
+ * @param {maplibregl.Map} map - map with ski-overview source already loaded
  * @param {string} sourceLayer - e.g. 'lifts', 'pistes', 'ski_areas_analyzed'
  * @param {number} [zoom=10]
  */
@@ -1309,7 +1309,7 @@ export async function loadPmtilesLayerFeatures(sourceLayer, zoom = 10) {
 }
 
 /**
- * Create map with MapTiler WINTER basemap + ski PMTiles layers.
+ * Create an OpenFreeMap basemap with ski PMTiles layers.
  */
 export async function createSkiPmtilesMap(options = {}) {
   const { createMapLibre } = await import('./map-core.js');
