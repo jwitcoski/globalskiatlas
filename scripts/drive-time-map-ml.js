@@ -5,7 +5,7 @@
  * Entry for DriveTimeMap.html.
  */
 import { config } from './map-config.js?v=mb5';
-import { initSkiResortMap } from './ski-resort-map-ml.js?v=33';
+import { initSkiResortMap } from './ski-resort-map-ml.js?v=36';
 import { escapeHtml } from './utils.js';
 import { matchesPass, onPassFilterChange } from './pass-filter.js';
 
@@ -473,7 +473,7 @@ function firstSymbolLayerId(map) {
         'symbol-placement': 'line',
         'text-field': ['coalesce', ['get', 'label'], ['concat', ['to-string', ['get', 'hours']], ' hrs']],
         'text-size': 13,
-        'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+        'text-font': ['Noto Sans Bold'],
         'symbol-spacing': 220,
         'text-max-angle': 40,
         'text-padding': 1,
@@ -580,7 +580,7 @@ function firstSymbolLayerId(map) {
         layout: {
           'text-field': ['get', 'label'],
           'text-size': 13,
-          'text-font': ['Open Sans Bold', 'Arial Unicode MS Bold'],
+          'text-font': ['Noto Sans Bold'],
           'text-allow-overlap': true
         },
         paint: {
@@ -663,6 +663,10 @@ function firstSymbolLayerId(map) {
     setStatus('Loading drive times…');
     if (apiWarning) apiWarning.style.display = 'none';
     clearDriveLayers();
+    const fallbackRadiusByHour = {};
+    HOURS.forEach((H) => { fallbackRadiusByHour[H] = FALLBACK_KMH * H; });
+    paintRings(lngLat[0], lngLat[1], fallbackRadiusByHour);
+    fitToData(lngLat, null, fallbackRadiusByHour[MAX_HOURS]);
 
     try {
       const allNear = nearestResorts(lngLat, searchResorts.length);
@@ -675,6 +679,8 @@ function firstSymbolLayerId(map) {
       const kmh = Math.min(95, Math.max(40, median(speeds)));
       const radiusByHour = {};
       HOURS.forEach((H) => { radiusByHour[H] = kmh * H; });
+      clearDriveLayers();
+      paintRings(lngLat[0], lngLat[1], radiusByHour);
       const maxKm = kmh * MAX_HOURS;
       const maxSec = MAX_HOURS * 3600;
       const matrixKeys = new Set(withEta.map(resortKey));
@@ -695,8 +701,7 @@ function firstSymbolLayerId(map) {
       let zoneFc = samplesToZonePolygons(lngLat[0], lngLat[1], sampleFc.timed || []);
       let mode = 'circles';
       if (zoneFc && zoneFc.features.length) {
-        zoneFc = await smoothZonePolygons(zoneFc);
-        if (stale()) return;
+        clearDriveLayers();
         paintIsochrones(zoneFc);
         mode = 'isobands';
       } else if (sampleFc.features.length >= 12) {
@@ -706,6 +711,7 @@ function firstSymbolLayerId(map) {
           if (zoneFc && zoneFc.features && zoneFc.features.length) {
             zoneFc = await smoothZonePolygons(zoneFc);
             if (stale()) return;
+            clearDriveLayers();
             paintIsochrones(zoneFc);
             mode = 'isobands';
           }
@@ -716,10 +722,9 @@ function firstSymbolLayerId(map) {
       if (stale()) return;
       if (mode !== 'isobands') {
         if (sampleFc.features.length >= 8) {
+          clearDriveLayers();
           paintHeatmap(sampleFc);
           mode = 'heatmap';
-        } else {
-          paintRings(lngLat[0], lngLat[1], radiusByHour);
         }
       }
 
@@ -735,8 +740,7 @@ function firstSymbolLayerId(map) {
       setStatus((placeLabel || 'Origin') + ' · ' + modeNote);
     } catch (err) {
       console.warn('[drive-time-map-ml] error:', err);
-      clearDriveLayers();
-      setStatus((err && err.message) ? err.message : 'Drive-time request failed.');
+      setStatus((err && err.message) ? `${err.message} · Showing estimated rings.` : 'Drive-time request failed. Showing estimated rings.');
     }
     if (stale()) return;
     drawBtn.disabled = !originLngLat;

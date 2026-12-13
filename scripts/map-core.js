@@ -4,6 +4,25 @@
 import { OPENFREEMAP_STYLES } from './map-config.js';
 import { initPmtilesProtocol } from './pmtiles-core.js';
 
+function addMissingShieldImage(map, id) {
+  if (!/^us-interstate_\d+$/.test(id) || map.hasImage(id)) return;
+  const canvas = document.createElement('canvas');
+  canvas.width = 28;
+  canvas.height = 22;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#315b93';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, canvas.width - 2, canvas.height - 2);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(id.split('_')[1], canvas.width / 2, canvas.height / 2);
+  map.addImage(id, ctx.getImageData(0, 0, canvas.width, canvas.height));
+}
+
 /** @returns {typeof maplibregl} */
 export function initMapLibreSdk() {
   if (typeof maplibregl === 'undefined') {
@@ -46,6 +65,13 @@ export async function createMapLibre(options = {}) {
     zoom,
     minZoom,
     maxZoom
+  });
+  map.on('styleimagemissing', (e) => {
+    try {
+      addMissingShieldImage(map, e.id);
+    } catch (error) {
+      console.warn('[map-core] missing style image fallback failed:', error);
+    }
   });
   if (!noControl) map.addControl(new sdk.NavigationControl(), 'top-right');
 
