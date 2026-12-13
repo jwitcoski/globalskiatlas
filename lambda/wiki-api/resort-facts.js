@@ -7,6 +7,19 @@ const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const { DynamoDBDocumentClient, GetCommand, QueryCommand, ScanCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
 
 const AMENITIES = ['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier'];
+const FILTER_OPTIONS = [
+  { id: 'snowtubing', label: 'Snow tubing' },
+  { id: 'ski_rentals', label: 'Ski rentals' },
+  { id: 'ski_instructors', label: 'Ski lessons' },
+  { id: 'night_skiing', label: 'Night skiing' },
+  { id: 'terrain_park', label: 'Terrain park' },
+  { id: 'nordic', label: 'Nordic skiing' },
+  { id: 'childcare', label: 'Childcare' },
+  { id: 'snowmaking', label: 'Snowmaking' },
+  { id: 'glacier', label: 'Glacier skiing' },
+  { id: 'on_hill_lodge', label: 'On-mountain lodging' },
+];
+const FILTERABLE_FACTS = new Set(FILTER_OPTIONS.map((o) => o.id));
 const CANONICAL_PASSES = ['Epic', 'Ikon', 'Indy', 'Mountain Collective', 'Power Pass', 'Nord Pass'];
 const PRICE_BANDS = ['$', '$$', '$$$', '$$$$'];
 const TIERS = ['small', 'medium', 'large'];
@@ -212,7 +225,7 @@ function parseFactsQuery(q) {
   const winterSportsId = oneParam(q, 'winterSportsId');
   const tooLong = [country, state, pass, pageId, winterSportsId].some((v) => v.length > 200);
   if (tooLong) return { error: 'A filter is too long' };
-  if (amenity && AMENITIES.indexOf(amenity) === -1) return { error: 'amenity must name a harvested boolean field' };
+  if (amenity && !FILTERABLE_FACTS.has(amenity)) return { error: 'amenity must name a harvested filter field' };
   if (priceBand && PRICE_BANDS.indexOf(priceBand) === -1) return { error: 'price_band must be $, $$, $$$, or $$$$' };
   if (tier && TIERS.indexOf(tier) === -1) return { error: 'tier must be small, medium, or large' };
   const query = {};
@@ -236,8 +249,17 @@ function matchFact(item, query) {
   if (query.tier && item.tier !== query.tier) return false;
   if (query.price_band && item.price_band !== query.price_band) return false;
   if (query.pass && passList(item.passes).indexOf(query.pass) === -1) return false;
-  if (query.amenity && !isAmenityTrue(item[query.amenity])) return false;
+  if (query.amenity && !factFilterMatches(item[query.amenity], query.amenity)) return false;
   return true;
+}
+
+function factFilterMatches(value, field) {
+  if (field !== 'on_hill_lodge') return isAmenityTrue(value);
+  if (isAmenityTrue(value)) return true;
+  if (!present(value)) return false;
+  const text = String(value).toLowerCase();
+  if (/\b(no hotels?|no lodging|no accommodation|none|does not name|only lodging (?:source|lead)|stay22|lodging map)\b/.test(text)) return false;
+  return /(slopeside|ski[- ]in|ski[- ]out|on[- ]mountain|on[- ]hill|on the mountain|base lodge|lodging at|lodging options|accommodation options|hotel (?:located|on|at)|resort has|offers? .*lodg)/.test(text);
 }
 
 function planRead(query) {
@@ -282,7 +304,13 @@ function buildFilter(query, skipKey) {
     names[n] = query.amenity;
     values[t] = true;
     values[y] = 'yes';
-    parts.push('(' + n + ' = ' + t + ' OR ' + n + ' = ' + y + ')');
+    if (query.amenity === 'on_hill_lodge') {
+      parts.push('attribute_exists(' + n + ')');
+      delete values[t];
+      delete values[y];
+    } else {
+      parts.push('(' + n + ' = ' + t + ' OR ' + n + ' = ' + y + ')');
+    }
   }
   if (!parts.length) return {};
   return {
@@ -442,6 +470,48 @@ async function readFacts(doc, query) {
   return { items, truncated, plan };
 }
 
+let filterIndexPromise = null;
+
+async function readFilterIndex(doc) {
+  if (filterIndexPromise) return filterIndexPromise;
+  filterIndexPromise = (async () => {
+    const items = [];
+    let start;
+    do {
+      const input = {
+        TableName: tableName(),
+        ProjectionExpression: 'winterSportsId,passes,snowtubing,ski_rentals,ski_instructors,night_skiing,terrain_park,nordic,childcare,snowmaking,glacier,on_hill_lodge',
+      };
+      if (start) input.ExclusiveStartKey = start;
+      const res = await doc.send(new ScanCommand(input));
+      items.push(...(res.Items || []));
+      start = res.LastEvaluatedKey;
+    } while (start);
+
+    const passes = new Set();
+    const byId = {};
+    for (const item of items) {
+      const id = String(item.winterSportsId || '');
+      if (!id) continue;
+      const rowPasses = passList(item.passes);
+      rowPasses.forEach((pass) => passes.add(pass));
+      const facts = FILTER_OPTIONS.filter((option) => factFilterMatches(item[option.id], option.id))
+        .map((option) => option.id);
+      byId[id] = { passes: rowPasses, facts };
+    }
+    return {
+      passes: [...passes].sort((a, b) => a.localeCompare(b)),
+      filterOptions: FILTER_OPTIONS,
+      by_id: byId,
+      count: Object.keys(byId).length,
+    };
+  })().catch((err) => {
+    filterIndexPromise = null;
+    throw err;
+  });
+  return filterIndexPromise;
+}
+
 async function handleResortFactsRequest(ctx) {
   const route = factsRoute(ctx && ctx.pathParts);
   if (!route) return null;
@@ -483,6 +553,9 @@ async function handleResortFactsRequest(ctx) {
     }
 
     if (method !== 'GET') return { status: 405, body: { error: 'Method Not Allowed' } };
+    if (route.rest.length === 1 && route.rest[0] === 'filter-index') {
+      return { status: 200, body: await readFilterIndex(doc) };
+    }
     const parsed = parseFactsQuery((ctx && ctx.query) || {});
     if (parsed.error) return { status: 400, body: { error: 'Bad Request', message: parsed.error } };
     const read = await readFacts(doc, parsed.query);
@@ -510,6 +583,7 @@ async function handleResortFactsRequest(ctx) {
 
 module.exports = {
   AMENITIES,
+  FILTER_OPTIONS,
   CANONICAL_PASSES,
   PRICE_BANDS,
   TIERS,
@@ -525,4 +599,5 @@ module.exports = {
   buildLockUpdate,
   officialWebsite,
   classifyPasses,
+  readFilterIndex,
 };

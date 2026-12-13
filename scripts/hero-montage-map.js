@@ -20,8 +20,7 @@ import {
 import { rankedNearestClayResorts, lookupIpLocation } from "./clay/nearest-resort.js";
 import {
   loadPassAffiliations,
-  passesForId,
-  matchesPass,
+  matchesResort,
   onPassFilterChange,
 } from "./pass-filter.js";
 import { getProp, LIFTS_KEYS } from "./utils.js";
@@ -792,7 +791,7 @@ export async function initHeroMontageMap(container, options = {}) {
   let passSeq = 0;
 
   function resortOnPass(resort) {
-    return matchesPass(passesForId(resort?.winter_sports_id));
+    return matchesResort(resort?.winter_sports_id);
   }
 
   function pickIndex(list, honorLock) {

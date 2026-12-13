@@ -5,7 +5,7 @@
  * initRoadTripPlanner({ map, searchResorts, escapeHtml })
  */
 import { config } from './map-config.js';
-import { matchesPass, onPassFilterChange } from './pass-filter.js';
+import { matchesResort, onPassFilterChange } from './pass-filter.js';
 
 const RTP_MAX_RESORTS = 25;
 const OSRM_ROUTE_URL = 'https://router.project-osrm.org/route/v1/driving';
@@ -366,7 +366,7 @@ export function initRoadTripPlanner({ map, searchResorts, escapeHtml, highlightT
   rtpAddInput?.addEventListener('input', () => {
     const q = foldDiacritics(rtpAddInput.value).toLowerCase().trim();
     if (!q) { rtpAddDrop?.classList.remove('visible'); return; }
-    rtpAddMatches = resorts().filter((r) => foldDiacritics(r.name).toLowerCase().includes(q) && matchesPass(r.passes)).slice(0, 7);
+    rtpAddMatches = resorts().filter((r) => foldDiacritics(r.name).toLowerCase().includes(q) && matchesResort(r.winterSportsId, r.passes)).slice(0, 7);
     if (!rtpAddMatches.length) { rtpAddDrop?.classList.remove('visible'); return; }
     if (!rtpAddDrop) return;
     rtpAddDrop.innerHTML = rtpAddMatches.map((r, i) =>

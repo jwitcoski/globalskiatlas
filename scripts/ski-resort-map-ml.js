@@ -82,8 +82,10 @@ import {
 import {
   loadPassAffiliations,
   passesForId,
-  matchesPass,
+  matchesResort,
   tierPassFilter,
+  filterTokensForId,
+  pmtilesResortFilter,
   placePassFilterNear,
   onPassFilterChange
 } from './pass-filter.js';
@@ -237,6 +239,10 @@ function syncResortPassFilters(map) {
       const iconId = `ski-icons-${tier}`;
       if (map.getLayer(circleId)) map.setFilter(circleId, filter);
       if (map.getLayer(iconId)) map.setFilter(iconId, filter);
+    }
+    const pmtilesFilter = pmtilesResortFilter();
+    for (const id of ['ski-areas-analyzed', 'ski-areas-point']) {
+      if (map.getLayer(id)) map.setFilter(id, pmtilesFilter);
     }
   } catch { /* map already removed */ }
 }
@@ -434,7 +440,7 @@ export async function initSkiResortMap(options = {}) {
         _terrain: terrainDisp || '',
         _playable: playable ? 1 : 0,
         _playablePath: playable ? String(playable.path) : '',
-        _pass: passes.join(','),
+        _filter: filterTokensForId(properties?.winter_sports_id ?? properties?.osm_id),
         _propsJson: JSON.stringify(properties)
       }
     });
@@ -448,7 +454,8 @@ export async function initSkiResortMap(options = {}) {
         properties,
         wikiPage,
         playablePath: playable ? String(playable.path) : '',
-        passes
+        passes,
+        winterSportsId: String(properties?.winter_sports_id ?? properties?.osm_id ?? '')
       });
     }
   });
@@ -509,7 +516,7 @@ export async function initSkiResortMap(options = {}) {
           _terrain: '',
           _playable: 1,
           _playablePath: path,
-          _pass: passes.join(','),
+          _filter: filterTokensForId(properties?.winter_sports_id ?? properties?.osm_id),
           _propsJson: JSON.stringify(properties)
         }
       });
@@ -521,7 +528,8 @@ export async function initSkiResortMap(options = {}) {
         properties,
         wikiPage: null,
         playablePath: path,
-        passes
+        passes,
+        winterSportsId: String(properties?.winter_sports_id ?? properties?.osm_id ?? '')
       });
     }
   }
@@ -598,6 +606,7 @@ export async function initSkiResortMap(options = {}) {
   if (!mobileMapLight) {
     await addResortMarkerLayers(map, resortFeatures);
   }
+  syncResortPassFilters(map);
   console.log('[ski-map] first dots', loadMs(tInit) + 'ms from init,', loadMs(tDots) + 'ms addLayer,', mobileMapLight ? 'pmtiles' : resortFeatures.length, 'features');
   globalThis.__gsaMapLoad = Object.assign(globalThis.__gsaMapLoad || {}, {
     firstDotsFromInitMs: loadMs(tInit),
@@ -904,6 +913,7 @@ export async function initSkiResortMap(options = {}) {
     if (isCountryRegion && admin1Collection.features.length) {
       addAdmin1InteractiveLayer(map, admin1Collection);
     }
+    syncResortPassFilters(map);
   }
 
   document.addEventListener('mousemove', (ev) => {
@@ -978,7 +988,7 @@ export async function initSkiResortMap(options = {}) {
   }
 
   const searchable = (r) => foldDiacritics(r.searchText || r.name).toLowerCase();
-  const searchMatches = (q) => searchResorts.filter((r) => searchable(r).includes(q) && matchesPass(r.passes));
+  const searchMatches = (q) => searchResorts.filter((r) => searchable(r).includes(q) && matchesResort(r.winterSportsId, r.passes));
   if (searchInput) {
     searchInput.addEventListener('input', async () => {
       await ensureCatalogForSearch();

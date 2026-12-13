@@ -7,7 +7,7 @@
 import { config } from './map-config.js?v=mb5';
 import { initSkiResortMap } from './ski-resort-map-ml.js?v=36';
 import { escapeHtml } from './utils.js';
-import { matchesPass, onPassFilterChange } from './pass-filter.js';
+import { matchesResort, onPassFilterChange } from './pass-filter.js';
 
 const MATRIX_LIMIT = 24;
 const HOURS = [2, 3, 4];
@@ -299,7 +299,7 @@ function firstSymbolLayerId(map) {
 
   function nearestResorts(lngLat, n) {
     return searchResorts
-      .filter((r) => matchesPass(r.passes))
+      .filter((r) => matchesResort(r.winterSportsId, r.passes))
       .filter((r) => r.latlng && Number.isFinite(r.latlng.lng) && Number.isFinite(r.latlng.lat))
       .map((r) => ({
         resort: r,

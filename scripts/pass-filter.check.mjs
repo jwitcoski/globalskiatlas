@@ -1,25 +1,30 @@
 import assert from "assert";
-import { matchesPass, tierPassFilter, passesForId, setPassIndex, passBadgeLabel } from "./pass-filter.js";
+import { matchesPass, matchesResort, tierPassFilter, passesForId, setPassIndex, passBadgeLabel, filterTokensForId, pmtilesResortFilter } from "./pass-filter.js";
 
-assert.equal(matchesPass(["epic"], "all"), true);
-assert.equal(matchesPass(["epic"], "epic"), true);
-assert.equal(matchesPass(["epic", "ikon"], "ikon"), true);
-assert.equal(matchesPass(["epic"], "ikon"), false);
-assert.equal(matchesPass([], "independent"), true);
-assert.equal(matchesPass(["indy"], "independent"), false);
-assert.equal(matchesPass(undefined, "independent"), true);
-assert.equal(matchesPass(["mountain_collective"], "mountain_collective"), true);
+assert.equal(matchesPass(["Epic"], "all"), true);
+assert.equal(matchesPass(["Epic"], "pass:Epic"), true);
+assert.equal(matchesPass(["Epic", "Ikon"], "pass:Ikon"), true);
+assert.equal(matchesPass(["Epic"], "pass:Ikon"), false);
 
-const epic = tierPassFilter("large", "epic");
+const epic = tierPassFilter("large", "pass:Epic");
 assert.equal(epic[0], "all");
-assert.deepEqual(epic[2], ["in", "epic", ["get", "_pass"]]);
+assert.deepEqual(epic[2], ["in", "pass:Epic", ["get", "_filter"]]);
 assert.deepEqual(tierPassFilter("small", "all"), ["==", ["get", "_tier"], "small"]);
-assert.deepEqual(tierPassFilter("medium", "independent")[2], ["==", ["get", "_pass"], ""]);
 
-setPassIndex({ "45096232": { passes: ["indy"] } });
-assert.deepEqual(passesForId("45096232"), ["indy"]);
+setPassIndex(
+  { "45096232": { passes: ["Indy"], facts: ["night_skiing"] } },
+  { passes: ["Indy"], facts: [{ id: "night_skiing", label: "Night skiing" }] }
+);
+assert.deepEqual(passesForId("45096232"), ["Indy"]);
 assert.deepEqual(passesForId("missing"), []);
-assert.equal(passBadgeLabel("mountain_collective"), "MC");
-assert.equal(passBadgeLabel("epic"), "EP");
+assert.equal(matchesResort("45096232", undefined, "amenity:night_skiing"), true);
+assert.equal(filterTokensForId("45096232"), "pass:Indy\namenity:night_skiing");
+assert.deepEqual(pmtilesResortFilter("amenity:night_skiing"), [
+  "in",
+  ["to-string", ["get", "winter_sports_id"]],
+  ["literal", ["45096232"]]
+]);
+assert.equal(passBadgeLabel("Mountain Collective"), "MC");
+assert.equal(passBadgeLabel("Epic"), "EP");
 
 console.log("pass-filter.check ok");

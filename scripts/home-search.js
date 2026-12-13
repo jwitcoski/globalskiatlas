@@ -2,7 +2,7 @@ import { foldDiacritics, escapeHtml } from "./utils.js";
 import {
   loadPassAffiliations,
   passesForId,
-  matchesPass,
+  matchesResort,
   getPassFilter,
   mountPassFilter,
   onPassFilterChange,
@@ -25,10 +25,10 @@ function wikiHref(pageId) {
 }
 
 function mapHref(q) {
-  const pass = getPassFilter();
+  const resortFilter = getPassFilter();
   const params = new URLSearchParams();
   if (q) params.set("q", q);
-  if (pass && pass !== "all") params.set("pass", pass);
+  if (resortFilter && resortFilter !== "all") params.set("filter", resortFilter);
   const qs = params.toString();
   return qs ? `/mainmap.html?${qs}` : "/mainmap.html";
 }
@@ -43,7 +43,7 @@ function matchRows(rows, rawQ) {
   const scored = [];
   for (const row of rows) {
     const hay = searchable(row);
-    if (!hay.includes(q) || !matchesPass(row.passes)) continue;
+    if (!hay.includes(q) || !matchesResort(row.ws, row.passes)) continue;
     let score = 1;
     if (hay.startsWith(q)) score = 3;
     else if (hay.includes(` ${q}`)) score = 2;

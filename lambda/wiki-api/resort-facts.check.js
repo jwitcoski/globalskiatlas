@@ -3,7 +3,7 @@ const { GetCommand, QueryCommand, ScanCommand, UpdateCommand } = require('@aws-s
 const facts = require('./resort-facts');
 
 const rows = [
-  { winterSportsId: '1', country: 'United States', state: 'Vermont', name: 'Jay Peak', pageId: 'jay-peak-resort-vermont', passes: new Set(['Ikon', 'Jay Peak Card']), night_skiing: true, lift_ticket_usd: 40, lift_ticket_raw: '49 EUR', price_band: '$$', copy_status: 'complete', website: 'https://en.wikipedia.org/wiki/Jay_Peak' },
+  { winterSportsId: '1', country: 'United States', state: 'Vermont', name: 'Jay Peak', pageId: 'jay-peak-resort-vermont', passes: new Set(['Ikon', 'Jay Peak Card']), night_skiing: true, on_hill_lodge: 'Hotel on the mountain', lift_ticket_usd: 40, lift_ticket_raw: '49 EUR', price_band: '$$', copy_status: 'complete', website: 'https://en.wikipedia.org/wiki/Jay_Peak' },
   { winterSportsId: '2', country: 'United States', state: 'Vermont', passes: new Set(['Ikon']), night_skiing: false, lift_ticket_usd: 80, copy_status: 'insufficient_data', tier: 'medium' },
   { winterSportsId: '3', country: 'United States', state: 'Vermont', night_skiing: 'no', passes: new Set(['Epic']), copy_status: 'skipped' },
   { winterSportsId: '4', country: 'France', lift_ticket_raw: '$34.00 CAD (day)', lift_ticket_usd: 25, website: 'https://www.example-resort.fr' },
@@ -56,6 +56,9 @@ assert.ok(Object.values(filter.ExpressionAttributeValues).includes('Ikon'));
 assert.strictEqual(facts.matchFact({ night_skiing: false, passes: ['Ikon'] }, { amenity: 'night_skiing' }), false);
 assert.strictEqual(facts.matchFact({ night_skiing: true }, { amenity: 'night_skiing' }), true);
 assert.strictEqual(facts.matchFact({}, { amenity: 'night_skiing' }), false);
+assert.strictEqual(facts.matchFact({ on_hill_lodge: 'Hotel on the mountain' }, { amenity: 'on_hill_lodge' }), true);
+assert.strictEqual(facts.matchFact({ on_hill_lodge: 'There is no lodging at the resort' }, { amenity: 'on_hill_lodge' }), false);
+assert.ok(facts.buildFilter({ amenity: 'on_hill_lodge' }).FilterExpression.includes('attribute_exists'));
 
 assert.strictEqual(facts.parseFactsQuery({ amenity: 'vertical' }).error != null, true);
 assert.deepStrictEqual(facts.parseFactsQuery({ state: 'Vermont', pass: 'Ikon', price_band: '$$' }).query, {
@@ -119,6 +122,18 @@ async function run() {
   assert.strictEqual(listed.body.resorts[0].winterSportsId, '1');
   assert.strictEqual(listed.body.resorts[0].lift_ticket_raw, '49 EUR');
   assert.strictEqual(listed.body.stats.nightSkiing.pct, 1);
+
+  const index = await facts.handleResortFactsRequest({
+    method: 'GET',
+    pathParts: ['wiki', 'resorts', 'facts', 'filter-index'],
+    query: {},
+    docClient: doc,
+  });
+  assert.strictEqual(index.status, 200);
+  assert.deepStrictEqual(index.body.by_id['1'].passes, ['Ikon', 'Jay Peak Card']);
+  assert.ok(index.body.by_id['1'].facts.includes('night_skiing'));
+  assert.ok(index.body.by_id['1'].facts.includes('on_hill_lodge'));
+  assert.strictEqual(index.body.filterOptions.length, 10);
 
   const empty = await facts.handleResortFactsRequest({
     method: 'GET',

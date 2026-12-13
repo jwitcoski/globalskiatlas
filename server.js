@@ -554,7 +554,6 @@ app.post('/api/playable/verify', rateLimitByIp('playableVerify', 120), async (re
     );
     if (!result.ok) return res.status(400).json(result);
     if (result.duplicate) return res.json({ ok: true, duplicate: true });
-    if (result.promoted) return res.json({ ok: true, promoted: true, answer: result.answer });
     res.status(204).end();
   } catch (err) {
     console.error('POST playable/verify', err);
@@ -689,9 +688,12 @@ async function handleResortFacts(req, res) {
 
 app.get('/api/resorts/facts', handleResortFacts);
 app.get('/api/resorts/facts/stats', handleResortFacts);
+app.get('/api/resorts/facts/filter-index', handleResortFacts);
 app.post('/api/resorts/facts/:winterSportsId', handleResortFacts);
+
 app.get('/api/wiki/resorts/facts', handleResortFacts);
 app.get('/api/wiki/resorts/facts/stats', handleResortFacts);
+app.get('/api/wiki/resorts/facts/filter-index', handleResortFacts);
 app.post('/api/wiki/resorts/facts/:winterSportsId', handleResortFacts);
 
 app.get('/api/wiki/resort-search', async (req, res) => {

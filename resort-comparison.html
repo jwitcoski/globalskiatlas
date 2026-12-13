@@ -157,20 +157,6 @@
       flex-wrap: wrap;
     }
     .control-option-row label { font-size: 14px; color: #374151; cursor: pointer; }
-    .pass-filter { display: flex; flex-wrap: wrap; gap: 6px; }
-    .pass-chip {
-      border: 1px solid #d1d5db;
-      background: #fff;
-      border-radius: 999px;
-      padding: 6px 10px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-    .pass-chip.on { border-color: #111; background: #111; color: #fff; }
-    .pass-chip.epic.on { background: #1d4ed8; border-color: #1d4ed8; }
-    .pass-chip.ikon.on { background: #0f766e; border-color: #0f766e; }
-    .pass-chip.indy.on { background: #b45309; border-color: #b45309; }
-    .pass-chip.mc.on { background: #6d28d9; border-color: #6d28d9; }
     .pass-badges { display: inline-flex; gap: 3px; margin-left: 6px; }
     .pass-badge {
       font-size: 9px;
@@ -536,15 +522,8 @@
           </div>
         </div>
         <div class="controls-section">
-          <div class="controls-section-title">Pass</div>
-          <div class="pass-filter" id="pass-filter" role="group" aria-label="Pass filter">
-            <button type="button" class="pass-chip on" data-pass="all">All</button>
-            <button type="button" class="pass-chip epic" data-pass="epic">Epic</button>
-            <button type="button" class="pass-chip ikon" data-pass="ikon">Ikon</button>
-            <button type="button" class="pass-chip indy" data-pass="indy">Indy</button>
-            <button type="button" class="pass-chip mc" data-pass="mountain_collective">MC</button>
-            <button type="button" class="pass-chip" data-pass="independent">Independent</button>
-          </div>
+          <div class="controls-section-title">Filter</div>
+          <div id="pass-filter" role="group" aria-label="Resort filter"></div>
         </div>
         <div class="controls-section">
           <div class="controls-section-title">Search</div>
@@ -576,7 +555,7 @@
 
     <div class="citation-section">
       <p>Resort and piste data from OpenStreetMap. © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">ODbL</a>.</p>
-      <p>Pass membership for 2026–27 is joined from <a href="https://www.stormskiing.com/p/a-big-dumb-toolkit-for-2026-27-ski" target="_blank" rel="noopener">The Storm Skiing Journal</a> roster charts. We do not sell passes; check official Epic, Ikon, Indy, and Mountain Collective lists before you buy. Missing hills go on the <a href="osm-fix.html">OSM ski-area queue</a>.</p>
+      <p>Pass and resort-feature filters come from the harvested Global Ski Atlas facts table. Check the resort's official site for current pass terms and amenities. Missing hills go on the <a href="osm-fix.html">OSM ski-area queue</a>.</p>
     </div>
   </div>
   </div>
@@ -697,7 +676,7 @@
     import {
       loadPassAffiliations,
       passesForId,
-      matchesPass,
+      matchesResort,
       getPassFilter,
       mountPassFilter,
       onPassFilterChange,
@@ -1146,7 +1125,8 @@
           const badges = item.append('span').attr('class', 'pass-badges');
           r.passes.forEach((p) => {
             const short = passBadgeLabel(p);
-            badges.append('span').attr('class', 'pass-badge ' + p).text(short);
+            const passClass = String(p).toLowerCase().replace(/mountain collective/g, 'mountain_collective').replace(/\W+/g, '_');
+            badges.append('span').attr('class', 'pass-badge ' + passClass).text(short);
           });
         }
       }
@@ -1540,7 +1520,7 @@
     }
 
     function resortMatchesPassFilter(r) {
-      return matchesPass(r && r.passes);
+      return matchesResort(r && r.winterSportsId, r && r.passes);
     }
 
     function applyListFilters() {
