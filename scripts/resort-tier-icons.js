@@ -81,13 +81,16 @@ export function svgToImageData(svgString, pixelRatio = 2) {
 
 /** Register hill / medium / large / mega sprites on a MapLibre map. */
 export function addResortIconImages(map) {
+  const addImage = (id, data) => {
+    if (!map.hasImage(id)) map.addImage(id, data);
+  };
   const jobs = TIER_ICON_COLORS.flatMap((c) => [
-    svgToImageData(hillSvg(c.hex, 20, 14)).then((d) => map.addImage(`hill-${c.key}`, d)),
-    svgToImageData(mountainSvg(c.hex, 26, 18)).then((d) => map.addImage(`mountain-${c.key}`, d)),
-    svgToImageData(largeMountainsSvg(c.hex, 30, 19)).then((d) => map.addImage(`large-mountains-${c.key}`, d))
+    svgToImageData(hillSvg(c.hex, 20, 14)).then((d) => addImage(`hill-${c.key}`, d)),
+    svgToImageData(mountainSvg(c.hex, 26, 18)).then((d) => addImage(`mountain-${c.key}`, d)),
+    svgToImageData(largeMountainsSvg(c.hex, 30, 19)).then((d) => addImage(`large-mountains-${c.key}`, d))
   ]);
   jobs.push(
-    svgToImageData(megaMountainsSvg(MAP_TIER_COLORS.mega, 36, 22)).then((d) => map.addImage('mega-mountains-mega-blue', d))
+    svgToImageData(megaMountainsSvg(MAP_TIER_COLORS.mega, 36, 22)).then((d) => addImage('mega-mountains-mega-blue', d))
   );
   return Promise.all(jobs);
 }

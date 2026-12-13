@@ -4,7 +4,7 @@
  */
 import { initSkiResortMap }    from './ski-resort-map-ml.js?v=36';
 import { initRoadTripPlanner } from './road-trip-planner-ml.js?v=8';
-import { initBasemapSwitcher } from './basemap-switcher.js?v=1';
+import { initBasemapSwitcher } from './basemap-switcher.js?v=2';
 
 (async function main() {
   try {

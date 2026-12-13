@@ -3,6 +3,58 @@
  */
 import { BASEMAP_OPTIONS, getBasemapStyle, getSavedBasemapId, BASEMAP_STORAGE_KEY } from './basemap-options.js';
 
+const STYLE_LOAD_TIMEOUT_MS = 15000;
+
+async function resolveStyle(style) {
+  if (typeof style !== 'string') return style;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), STYLE_LOAD_TIMEOUT_MS);
+  try {
+    const response = await fetch(style, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Basemap style request failed: ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function setMapStyle(map, style) {
+  const resolvedStyle = await resolveStyle(style);
+  return new Promise((resolve, reject) => {
+    let timer;
+    let pollTimer;
+    let finished = false;
+    const finish = (error) => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(timer);
+      clearInterval(pollTimer);
+      map.off('style.load', onReady);
+      map.off('styledata', onStyleData);
+      if (error) reject(error);
+      else resolve();
+    };
+    const onReady = () => finish();
+    const checkReady = () => {
+      try {
+        if (map.isStyleLoaded()) finish();
+      } catch (_) { /* style is still being replaced */ }
+    };
+    const onStyleData = checkReady;
+
+    map.on('style.load', onReady);
+    map.on('styledata', onStyleData);
+    timer = setTimeout(() => finish(new Error('Basemap style load timed out')), STYLE_LOAD_TIMEOUT_MS);
+
+    try {
+      map.setStyle(resolvedStyle);
+      pollTimer = setInterval(checkReady, 50);
+    } catch (error) {
+      finish(error);
+    }
+  });
+}
+
 /**
  * @param {maplibregl.Map} map
  * @param {{ restoreOverlays?: () => Promise<void>|void, containerId?: string }} [options]
@@ -42,25 +94,24 @@ export function initBasemapSwitcher(map, options = {}) {
     switching = true;
     select.disabled = true;
     try {
-      map.setStyle(getBasemapStyle(nextId));
-      await new Promise((resolve, reject) => {
-        const onLoad = () => { cleanup(); resolve(); };
-        const onError = (e) => { cleanup(); reject(e?.error || e); };
-        const cleanup = () => {
-          map.off('style.load', onLoad);
-          map.off('error', onError);
-        };
-        map.once('style.load', onLoad);
-        map.once('error', onError);
-      });
+      await setMapStyle(map, getBasemapStyle(nextId));
+      if (options.restoreOverlays) await options.restoreOverlays();
+      map.resize();
       try {
         localStorage.setItem(BASEMAP_STORAGE_KEY, nextId);
       } catch (_) { /* ignore */ }
       currentId = nextId;
-      if (options.restoreOverlays) await options.restoreOverlays();
     } catch (err) {
       console.warn('[basemap-switcher] style change failed:', err);
-      select.value = currentId;
+      try {
+        await setMapStyle(map, getBasemapStyle(currentId));
+        if (options.restoreOverlays) await options.restoreOverlays();
+        map.resize();
+      } catch (rollbackError) {
+        console.warn('[basemap-switcher] rollback failed:', rollbackError);
+      } finally {
+        select.value = currentId;
+      }
     } finally {
       select.disabled = false;
       switching = false;
