@@ -29,7 +29,7 @@
     if (isLocal()) return Promise.resolve(false);
     if (scriptPromise) return scriptPromise;
     scriptPromise = new Promise(function (resolve, reject) {
-      var existing = doc.querySelector("#gsa-adsense-script");
+      var existing = doc.querySelector("#gsa-adsense-script, script[src*='/pagead/js/adsbygoogle.js']");
       if (existing) {
         if (root.adsbygoogle) resolve(true);
         else {

@@ -101,3 +101,33 @@ assert.strictEqual(pending.hidden, false);
 assert.strictEqual(pending.dataset.gsaAdPending, "true");
 assert.deepStrictEqual(observed, [pending]);
 assert.strictEqual(navigationLink.attributes["data-google-vignette"], "false");
+
+const existingScript = { addEventListener() { throw new Error("should already be loaded"); } };
+const existingDocument = Object.assign({}, document, {
+  querySelector(selector) {
+    assert.strictEqual(
+      selector,
+      "#gsa-adsense-script, script[src*='/pagead/js/adsbygoogle.js']",
+    );
+    return existingScript;
+  },
+});
+const existingWindow = {
+  document: existingDocument,
+  location: { hostname: "globalskiatlas.com" },
+  adsbygoogle: [],
+};
+vm.runInNewContext(source, {
+  window: existingWindow,
+  document: existingDocument,
+  console,
+  Promise,
+  URL,
+});
+existingWindow.gsaAds.render({
+  hidden: true,
+  dataset: {},
+  getAttribute() { return "home"; },
+  replaceChildren() {},
+});
+assert.strictEqual(appended.length, 1);

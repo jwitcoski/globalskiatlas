@@ -177,6 +177,8 @@ function siteFooter() {
 function headBlock({ title, description, canonical, type }) {
   const ogType = type || 'article';
   return `<meta charset="UTF-8" />
+  <meta name="google-adsense-account" content="ca-pub-4372859798489282">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   ${GA}
   <title>${escapeHtml(title)} – Global Ski Atlas Blog</title>

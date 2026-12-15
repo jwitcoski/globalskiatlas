@@ -460,6 +460,8 @@ function renderPage(page, ctx) {
     gtag('config', 'G-KJGNL3KJL0');
   </script>
   <meta charset="UTF-8"/>
+  <meta name="google-adsense-account" content="ca-pub-4372859798489282">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${esc(title)}</title>
 ${robots}  <meta name="description" content="${esc(desc)}" />
