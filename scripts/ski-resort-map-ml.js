@@ -257,7 +257,6 @@ export async function initSkiResortMap(options = {}) {
   const includeRoadTripButton = !!options.includeRoadTripButton;
   const tripAddOnly = !!options.tripAddOnly;
   const containerId = options.containerId || 'map';
-  const loadAds = options.loadAds !== false;
   const region = options.region || null;
   const noControl = !!options.noControl;
   const skipOlympics = !!options.skipOlympics || !!region;
@@ -1036,18 +1035,6 @@ export async function initSkiResortMap(options = {}) {
   });
 
   bindResortDetailsLinks();
-
-  if (loadAds) {
-    const loadAd = () => {
-      const s = document.createElement('script');
-      s.async = true;
-      s.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282';
-      s.crossOrigin = 'anonymous';
-      document.head.appendChild(s);
-    };
-    if (typeof requestIdleCallback !== 'undefined') requestIdleCallback(loadAd, { timeout: 2000 });
-    else setTimeout(loadAd, 1500);
-  }
 
   let tripHighlightPoints = [];
   const tripHighlightIds = new Set();

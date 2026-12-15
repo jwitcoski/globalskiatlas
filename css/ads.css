@@ -1,0 +1,39 @@
+.gsa-ad {
+  box-sizing: border-box;
+  width: min(100%, 970px);
+  margin: 2rem auto;
+  padding: 0.75rem;
+  border-block: 1px solid #e5e7eb;
+  background: #f9fafb;
+  text-align: center;
+}
+
+.gsa-ad[hidden] {
+  display: none;
+}
+
+.gsa-ad__label {
+  display: block;
+  margin-bottom: 0.35rem;
+  color: #6b7280;
+  font: 500 0.7rem/1.2 system-ui, Roboto, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.gsa-ad .adsbygoogle {
+  display: block;
+}
+
+.gsa-ad--playable {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem;
+  border: 2px solid #23303a;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.gsa-ad--playable .gsa-ad__label {
+  font-family: "Patrick Hand", "Comic Sans MS", cursive;
+  letter-spacing: 0.04em;
+}

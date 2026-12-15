@@ -22,8 +22,6 @@ const converter = new showdown.Converter({
   headerLevelStart: 2,
 });
 
-const ADS = `<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>`;
-
 const GA = `<!-- Google Analytics -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
   <script>
@@ -181,7 +179,6 @@ function headBlock({ title, description, canonical, type }) {
   return `<meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   ${GA}
-  ${ADS}
   <title>${escapeHtml(title)} – Global Ski Atlas Blog</title>
   <meta name="description" content="${escapeHtml(description)}" />
   <meta property="og:title" content="${escapeHtml(title)} – Global Ski Atlas" />
@@ -199,6 +196,7 @@ function headBlock({ title, description, canonical, type }) {
   <link rel="stylesheet" href="../css/tailwind-build.css" />
   <link rel="stylesheet" href="../css/index.css" />
   <link rel="stylesheet" href="../css/blog.css" />
+  <link rel="stylesheet" href="../css/ads.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />`;
 }
 
@@ -262,12 +260,14 @@ function generatePostHtml(post, bodyHtml, bySlug) {
       <p class="blog-meta tw-mt-3">${formatDate(post.date)} · ${post.readTime} min read</p>
       <p class="tw-mt-4 tw-text-lg tw-leading-relaxed tw-text-gray-600">${escapeHtml(post.description)}</p>
       <div class="blog-prose tw-mt-8">${bodyHtml}</div>
+      <aside class="gsa-ad" data-gsa-ad="blog" data-gsa-ad-parent=".blog-prose" data-gsa-ad-position="midpoint" aria-label="Advertisement" hidden></aside>
       ${relatedBlock(post, bySlug)}
       <p class="tw-mt-10 tw-text-sm tw-text-gray-500"><a href="index.html" class="tw-text-blue-600 hover:tw-underline">← Back to all articles</a></p>
     </article>
   </main>
   ${siteFooter()}
   <script src="../index.js"></script>${mapScripts}
+  <script src="../scripts/adsense.js" defer></script>
   <script src="../scripts/site-nav.js?v=7" defer></script>
 </body>
 </html>

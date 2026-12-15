@@ -38,16 +38,6 @@
     window.gsaEvent(name, params);
   };
 
-  window.gsaLoadAds = function () {
-    if (window.__gsaAdsLoaded) return;
-    window.__gsaAdsLoaded = true;
-    var s = document.createElement("script");
-    s.async = true;
-    s.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282";
-    s.crossOrigin = "anonymous";
-    document.head.appendChild(s);
-  };
-
   var path = (location.pathname || "").replace(/\/+$/, "") || "/";
   var onHome = path === "/" || /\/index\.html$/i.test(path);
   var onDownloadPage = /DownloadData\.html$/i.test(location.pathname) || /\/DownloadData$/i.test(path);
@@ -121,12 +111,6 @@
       var play = e.target.closest("[data-hero-play], #ski-game-missing-go");
       if (play) window.gsaEvent("playable_start", { href: play.getAttribute("href") || "" });
     });
-    function onReady() {
-      window.gsaLoadAds();
-    }
-    if (typeof requestIdleCallback !== "undefined") requestIdleCallback(onReady, { timeout: 4000 });
-    else setTimeout(onReady, 2500);
-    document.addEventListener("pointerdown", onReady, { once: true });
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", bindHome);

@@ -1,0 +1,62 @@
+const assert = require("assert");
+const fs = require("fs");
+const vm = require("vm");
+
+const source = fs.readFileSync("scripts/adsense.js", "utf8");
+const appended = [];
+const document = {
+  readyState: "complete",
+  head: {
+    appendChild(node) {
+      appended.push(node);
+      if (node.onLoad) node.onLoad();
+    },
+  },
+  querySelector() { return null; },
+  querySelectorAll() { return []; },
+  createElement(tag) {
+    const listeners = {};
+    return {
+      tagName: tag.toUpperCase(),
+      dataset: {},
+      style: {},
+      addEventListener(name, callback) { listeners[name] = callback; this["on" + name[0].toUpperCase() + name.slice(1)] = callback; },
+    };
+  },
+  addEventListener() {},
+};
+const window = { document, location: { hostname: "globalskiatlas.com" }, adsbygoogle: [] };
+vm.runInNewContext(source, { window, document, console, Promise, URL });
+
+assert.deepStrictEqual(
+  Object.assign({}, window.gsaAds.configure()),
+  { home: "9549232005", blog: "7016090513", playable: "7162741810" },
+);
+assert.strictEqual(window.gsaAds.configure({ home: "bad-slot" }).home, "bad-slot");
+const invalid = { dataset: {}, getAttribute() { return "home"; } };
+assert.strictEqual(window.gsaAds.render(invalid), undefined);
+assert.strictEqual(appended.length, 0);
+
+window.gsaAds.configure({ home: "1234567890" });
+const valid = {
+  hidden: true,
+  dataset: {},
+  getAttribute() { return "home"; },
+  replaceChildren(label, ad) {
+    this.label = label;
+    this.ad = ad;
+  },
+};
+const rendered = window.gsaAds.render(valid);
+assert.ok(rendered);
+returnPromise(rendered);
+
+function returnPromise(promise) {
+  promise.then(() => {
+    assert.strictEqual(appended.length, 1);
+    assert.strictEqual(valid.hidden, false);
+    assert.strictEqual(valid.ad.dataset.adSlot, "1234567890");
+    assert.strictEqual(valid.ad.dataset.adClient, "ca-pub-4372859798489282");
+    console.log("adsense-check: ok");
+  });
+}

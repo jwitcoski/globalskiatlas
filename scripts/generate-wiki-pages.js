@@ -12,7 +12,6 @@ const { slug, assignUrlSlugs, lastmodDate } = require('../lib/wiki-slug');
 const ROOT = path.resolve(__dirname, '..');
 const OUT_DIR = path.join(ROOT, 'wiki', 'r');
 const SITE = 'https://globalskiatlas.com';
-const ADS = '<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>';
 
 const converter = new showdown.Converter({
   tables: true,
@@ -443,7 +442,6 @@ function renderPage(page, ctx) {
     skiNorthAngle: page.skiNorthAngle,
   };
 
-  const ads = indexable ? ADS : '';
   const robots = indexable ? '' : '  <meta name="robots" content="noindex,follow" />\n';
 
   return `<!DOCTYPE HTML>
@@ -461,7 +459,6 @@ function renderPage(page, ctx) {
     gtag('js', new Date());
     gtag('config', 'G-KJGNL3KJL0');
   </script>
-  ${ads}
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${esc(title)}</title>

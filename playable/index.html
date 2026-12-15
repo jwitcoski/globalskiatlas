@@ -79,6 +79,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&family=Patrick+Hand&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
+    <link rel="stylesheet" href="../css/ads.css" />
     <style>
       :root { --ink: #23303a; --paper: #fbfaf5; --tab: #7fb0e3; --accent: #f0c24a; }
       * { box-sizing: border-box; }
@@ -180,6 +181,7 @@
         <button type="button" id="fun-next" aria-label="Next fun records">›</button>
       </div>
       <ul id="list"></ul>
+      <aside class="gsa-ad gsa-ad--playable" data-gsa-ad="playable" aria-label="Advertisement" hidden></aside>
     </section>
 
     <section class="card" id="pick" aria-live="polite">
@@ -228,6 +230,7 @@
     <p id="credit"></p>
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <script src="../scripts/adsense.js" defer></script>
     <script>
       (function () {
         const units = ["metric", "imperial"];
