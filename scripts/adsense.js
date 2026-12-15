@@ -23,7 +23,7 @@
     if (isLocal()) return Promise.resolve(false);
     if (scriptPromise) return scriptPromise;
     scriptPromise = new Promise(function (resolve, reject) {
-      var existing = doc.querySelector('script[data-gsa-adsense]');
+      var existing = doc.querySelector("#gsa-adsense-script");
       if (existing) {
         if (root.adsbygoogle) resolve(true);
         else {
@@ -33,9 +33,9 @@
         return;
       }
       var script = doc.createElement("script");
+      script.id = "gsa-adsense-script";
       script.async = true;
       script.crossOrigin = "anonymous";
-      script.dataset.gsaAdsense = "";
       script.src = "https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=" + CLIENT;
       script.addEventListener("load", function () { resolve(true); }, { once: true });
       script.addEventListener("error", reject, { once: true });

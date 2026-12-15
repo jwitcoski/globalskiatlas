@@ -54,6 +54,7 @@ returnPromise(rendered);
 function returnPromise(promise) {
   promise.then(() => {
     assert.strictEqual(appended.length, 1);
+    assert.strictEqual(appended[0].id, "gsa-adsense-script");
     assert.strictEqual(valid.hidden, false);
     assert.strictEqual(valid.ad.dataset.adSlot, "1234567890");
     assert.strictEqual(valid.ad.dataset.adClient, "ca-pub-4372859798489282");
