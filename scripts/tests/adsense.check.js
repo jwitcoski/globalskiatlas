@@ -60,3 +60,30 @@ function returnPromise(promise) {
     console.log("adsense-check: ok");
   });
 }
+
+const observed = [];
+const pending = {
+  hidden: true,
+  dataset: {},
+  getAttribute(name) {
+    if (name === "data-gsa-ad") return "home";
+    return null;
+  },
+};
+const observerWindow = {
+  document: Object.assign({}, document, { querySelectorAll: () => [pending] }),
+  location: { hostname: "globalskiatlas.com" },
+  IntersectionObserver: class {
+    observe(element) { observed.push(element); }
+  },
+};
+vm.runInNewContext(source, {
+  window: observerWindow,
+  document: observerWindow.document,
+  console,
+  Promise,
+  URL,
+});
+assert.strictEqual(pending.hidden, false);
+assert.strictEqual(pending.dataset.gsaAdPending, "true");
+assert.deepStrictEqual(observed, [pending]);

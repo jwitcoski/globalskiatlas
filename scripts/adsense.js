@@ -53,6 +53,7 @@
       if (!loaded || container.dataset.gsaAdRequested === "true") return;
       container.dataset.gsaAdRequested = "true";
       container.hidden = false;
+      delete container.dataset.gsaAdPending;
       var label = doc.createElement("span");
       label.className = "gsa-ad__label";
       label.textContent = "Advertisement";
@@ -94,6 +95,8 @@
         container.hidden = true;
         return;
       }
+      container.hidden = false;
+      container.dataset.gsaAdPending = "true";
       if ("IntersectionObserver" in root) {
         observer = observer || new root.IntersectionObserver(function (entries) {
           entries.forEach(function (entry) {
