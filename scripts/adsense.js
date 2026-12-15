@@ -19,6 +19,12 @@
     return /^\d{6,20}$/.test(String(value || ""));
   }
 
+  function preventNavigationVignettes() {
+    Array.prototype.forEach.call(doc.querySelectorAll("a[href]"), function (link) {
+      link.setAttribute("data-google-vignette", "false");
+    });
+  }
+
   function ensureScript() {
     if (isLocal()) return Promise.resolve(false);
     if (scriptPromise) return scriptPromise;
@@ -88,6 +94,7 @@
 
   function init() {
     if (observer) return;
+    preventNavigationVignettes();
     var containers = Array.prototype.slice.call(doc.querySelectorAll("[data-gsa-ad]"));
     containers.forEach(function (container) {
       moveToMidpoint(container);

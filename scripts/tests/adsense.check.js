@@ -13,7 +13,10 @@ const document = {
     },
   },
   querySelector() { return null; },
-  querySelectorAll() { return []; },
+  querySelectorAll(selector) {
+    if (selector === "a[href]") return [];
+    return [];
+  },
   createElement(tag) {
     const listeners = {};
     return {
@@ -63,6 +66,10 @@ function returnPromise(promise) {
 }
 
 const observed = [];
+const navigationLink = {
+  attributes: {},
+  setAttribute(name, value) { this.attributes[name] = value; },
+};
 const pending = {
   hidden: true,
   dataset: {},
@@ -72,7 +79,12 @@ const pending = {
   },
 };
 const observerWindow = {
-  document: Object.assign({}, document, { querySelectorAll: () => [pending] }),
+  document: Object.assign({}, document, {
+    querySelectorAll(selector) {
+      if (selector === "a[href]") return [navigationLink];
+      return [pending];
+    },
+  }),
   location: { hostname: "globalskiatlas.com" },
   IntersectionObserver: class {
     observe(element) { observed.push(element); }
@@ -88,3 +100,4 @@ vm.runInNewContext(source, {
 assert.strictEqual(pending.hidden, false);
 assert.strictEqual(pending.dataset.gsaAdPending, "true");
 assert.deepStrictEqual(observed, [pending]);
+assert.strictEqual(navigationLink.attributes["data-google-vignette"], "false");
