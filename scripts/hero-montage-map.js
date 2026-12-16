@@ -12,6 +12,7 @@ import { createClayEntityTooltip } from "./clay/entity-tooltip.js";
 import {
   loadCatalog,
   loadHomepageMesh as loadTerrainScene,
+  loadReadySceneIds,
   findReadyRegionByPageId,
   loadRegionCatalog,
   loadVectors as loadSceneVectors,
@@ -723,9 +724,12 @@ export async function initHeroMontageMap(container, options = {}) {
   async function sceneReady(id) {
     if (!id) return false;
     if (sceneOk.has(id)) return sceneOk.get(id);
-    const pending = fetch(new URL("scene-manifest.json", sceneRoot(id)))
-      .then((r) => r.ok)
-      .catch(() => false);
+    const pending = loadReadySceneIds()
+      .then((ids) => ids.has(String(id)))
+      .catch((err) => {
+        console.warn("[hero-montage-map] scene index failed", err);
+        return false;
+      });
     sceneOk.set(id, pending);
     const ok = await pending;
     sceneOk.set(id, ok);
@@ -1512,6 +1516,8 @@ export async function initHeroMontageMap(container, options = {}) {
       ]);
       catalogAll = all;
       if (preferredId) {
+        const ready = await sceneReady(preferredId);
+        if (!ready) return;
         const hit = all.find((r) => r.id === preferredId);
         if (preview && !hit) return;
         resorts = hit ? [hit] : [{ id: preferredId, display_name: preferredId, short_name: preferredId }];

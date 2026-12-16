@@ -3,7 +3,6 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="google-adsense-account" content="ca-pub-4372859798489282">
-    <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
     <script>
@@ -18,28 +17,6 @@
         var legacy = p.get("resort");
         if (legacy && !p.get("world")) location.replace("./diorama.html?world=" + encodeURIComponent(legacy));
       })();
-    </script>
-    <!-- Travelpayouts affiliate -->
-    <script data-cmp-ab="2">
-      (function () {
-        var script = document.createElement("script");
-        script.async = 1;
-        script.setAttribute("data-cmp-ab", "2");
-        script.src = "https://emrldtp.cc/NTgwMDc3.js?t=580077";
-        document.head.appendChild(script);
-      })();
-    </script>
-    <!-- Stay22 affiliate -->
-    <script>
-      (function (s, t, a, y, twenty, two) {
-        s.Stay22 = s.Stay22 || {};
-        s.Stay22.params = { lmaID: "6abe4ecf20efb8597f4c40dc" };
-        twenty = t.createElement(a);
-        two = t.getElementsByTagName(a)[0];
-        twenty.async = 1;
-        twenty.src = y;
-        two.parentNode.insertBefore(twenty, two);
-      })(window, document, "script", "https://scripts.stay22.com/letmeallez.js");
     </script>
     <script src="./stay.js" defer></script>
     <title>Ski Map Game: Fly Over and Ski Real Resorts in 3D (Free) | Global Ski Atlas</title>
@@ -232,7 +209,6 @@
     <p id="credit"></p>
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-    <script src="../scripts/adsense.js" defer></script>
     <script>
       (function () {
         const units = ["metric", "imperial"];
@@ -651,6 +627,9 @@
         worlds.forEach((w) => bounds.extend([w.lon, w.lat]));
         if (worlds.length > 1) map.fitBounds(bounds, { padding: { top: 80, bottom: 120, left: 380, right: 80 }, maxZoom: 5, animate: false });
         else if (worlds[0]) map.jumpTo({ center: [worlds[0].lon, worlds[0].lat], zoom: 5 });
+        const ads = document.createElement("script");
+        ads.src = "../scripts/adsense.js";
+        document.body.appendChild(ads);
       }
     </script>
   </body>

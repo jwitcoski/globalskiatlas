@@ -21,6 +21,7 @@ import {
 } from "./index.js?v=4";
 
 let gltfLoader;
+let readySceneIdsPromise;
 
 function getGltfLoader() {
   if (gltfLoader) return gltfLoader;
@@ -39,6 +40,17 @@ export async function fetchJson(url) {
 
 export function yieldFrame() {
   return new Promise((resolve) => requestAnimationFrame(() => resolve()));
+}
+
+export function loadReadySceneIds() {
+  readySceneIdsPromise ||= fetchJson(
+    new URL("/clay_scenes/scene-index.json", location.origin),
+  ).then((data) => {
+    const ids = data?.resort_ids;
+    if (!Array.isArray(ids)) throw new Error("clay scene index missing resort_ids");
+    return new Set(ids.map(String));
+  });
+  return readySceneIdsPromise;
 }
 
 let meshLoadChain = Promise.resolve();

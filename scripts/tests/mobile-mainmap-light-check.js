@@ -98,6 +98,8 @@ const indexHtml = readFileSync(join(root, "index.html"), "utf8");
 assert.match(indexHtml, /hero-poster\.webp/);
 assert.match(indexHtml, /IntersectionObserver/);
 assert.match(indexHtml, /initHeroMontageMap/);
+assert.doesNotMatch(indexHtml, /emrldtp\.cc/);
+assert.doesNotMatch(indexHtml, /pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/);
 assert.doesNotMatch(indexHtml, /script type="module" src="scripts\/hero-montage-map/);
 
 console.log("mobile-mainmap-light-check: ok");

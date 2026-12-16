@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "description": "Resort IDs with deployed clay scene manifests. Keep in sync with scene-manifest.json directories.",
+  "resort_ids": [
+    "cerro_perito_moreno_argentina",
+    "hakuba_cortina_japan",
+    "montage_mountain_pa",
+    "pal_arinsal_andorra",
+    "perisher_australia"
+  ]
+}
