@@ -91,6 +91,21 @@ function buildActionButtons(properties, latlng, displayStr, options, wikiPage, e
   );
 }
 
+export function buildResortPopupActions(properties, latlng, options = {}) {
+  const wikiPage = options.wikiPage || null;
+  const displayStr = wikiPage
+    ? wikiDisplayName(wikiPage)
+    : (resortDisplayName(properties) || getProp(properties, NAME_KEYS) || '');
+  return buildActionButtons(
+    properties,
+    latlng,
+    displayStr,
+    options,
+    wikiPage,
+    options.escapeHtml || escapeHtml
+  );
+}
+
 function buildStatsStrip(record, cmp, escapeHtmlFn, scope = 'state') {
   const chips = [];
   if (record.trails > 0) chips.push(['Trails', record.trails.toLocaleString()]);
@@ -166,6 +181,9 @@ export function buildResortPopupHtml(properties, latlng, options = {}) {
   const chartsSection = charts.html
     ? `<div class="sr-charts-wrap">${scopeToggle}<div class="sr-charts-panel">${charts.html}</div></div>`
     : '';
+  const primaryActions = options.headerActions
+    ? ''
+    : `<div class="sr-popup-primary">${buildResortPopupActions(properties, latlng, options)}</div>`;
 
   return (
     `<div class="sf-popup sr-popup sr-popup-wide" data-sr-key="${escapeHtmlFn(record.key)}">` +
@@ -176,12 +194,12 @@ export function buildResortPopupHtml(properties, latlng, options = {}) {
     `</div>` +
     (headline ? headline : '') +
     `</div>` +
+    primaryActions +
     `<div class="sr-popup-body">` +
-    chartsSection +
     buildStatsStrip(record, cmp, escapeHtmlFn, charts.scope || defaultScope) +
+    chartsSection +
     `</div>` +
     `<div class="sr-popup-footer">` +
-    buildActionButtons(properties, latlng, displayStr, options, wikiPage, escapeHtmlFn) +
     (foot ? `<div class="sf-popup-foot sr-popup-foot">${escapeHtmlFn(foot)}</div>` : '') +
     `</div>` +
     `</div>`

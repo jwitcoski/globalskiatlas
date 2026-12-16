@@ -53,10 +53,49 @@
 #vt-tooltip .sf-loading { font-style: italic; }
 .maplibregl-popup.ski-feature-popup .maplibregl-popup-content,
 .mapboxgl-popup.ski-feature-popup .mapboxgl-popup-content {
-  padding: 12px 14px;
+  padding: 0;
   border-radius: 10px;
   font-size: 13px;
   line-height: 1.4;
+}
+.sf-popup-shell > .sf-popup,
+.sf-popup-shell > .rtp-stop-popup {
+  padding: 12px 16px 14px;
+}
+.sf-popup-header-actions {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  justify-content: flex-end;
+  min-height: 52px;
+  padding: 4px 8px;
+  border-bottom: 1px solid #e2e8f0;
+  background: rgb(255 255 255 / 0.96);
+}
+.sf-popup-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 50%;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 28px;
+  line-height: 1;
+  box-shadow: 0 2px 6px rgb(15 23 42 / 0.12);
+  cursor: pointer;
+}
+.sf-popup-close:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+.sf-popup-close:focus-visible {
+  outline: 3px solid #1a4d8c;
+  outline-offset: 2px;
 }
 .sf-popup-title { font-weight: 700; font-size: 15px; margin-bottom: 4px; color: #0f172a; }
 .sf-popup-badge { margin-bottom: 8px; }
@@ -307,8 +346,21 @@
   gap: 8px;
   align-items: center;
 }
+.sr-popup-primary {
+  margin: 10px 0 8px;
+}
+.sr-popup-primary .sr-popup-actions {
+  align-items: stretch;
+}
+.sr-popup-primary .sr-details-btn,
+.sr-popup-primary .sr-ski-game-btn,
+.sr-popup-primary .rtp-add-btn {
+  min-height: 44px;
+  justify-content: center;
+}
 @media (max-width: 560px) {
   .sr-charts-row { flex-direction: column; }
+  .sr-popup-primary .sr-popup-actions > * { flex: 1 1 auto; }
   .sr-popup-footer { flex-direction: column; align-items: flex-start; }
   .sr-popup-footer .sf-popup-foot { text-align: left; }
 }
@@ -377,6 +429,55 @@
   background: #e2e8f0;
   color: #0f172a;
 }
+.clay-entity-header {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  margin: -6px -8px 4px;
+  padding: 0 0 4px;
+  background: rgb(255 255 255 / 0.96);
+  border-bottom: 1px solid #e2e8f0;
+}
+.clay-entity-header-actions {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.clay-entity-header-actions .sr-popup-actions {
+  align-items: stretch;
+}
+.clay-entity-header-actions .sr-details-btn,
+.clay-entity-header-actions .sr-ski-game-btn,
+.clay-entity-header-actions .rtp-add-btn {
+  min-height: 44px;
+  justify-content: center;
+}
+.clay-entity-header .clay-entity-close {
+  position: static;
+  display: inline-flex;
+  flex: 0 0 44px;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 26px;
+  line-height: 1;
+}
+.clay-entity-header .clay-entity-close:hover {
+  background: #e2e8f0;
+}
+.clay-entity-header .clay-entity-close:focus-visible {
+  outline: 3px solid #1a4d8c;
+  outline-offset: 2px;
+}
 @media (pointer: coarse), (max-width: 1024px) {
   .maplibregl-map .clay-entity-panel,
   .mapboxgl-map .clay-entity-panel,
@@ -392,10 +493,13 @@
   .map-wrapper.resort-open .basemap-control {
     display: none !important;
   }
+  .clay-entity-header-actions .sr-popup-actions {
+    gap: 6px;
+  }
   .maplibregl-map .clay-entity-close,
   .mapboxgl-map .clay-entity-close,
   .resort-map-gl-wrap .clay-entity-close {
-    width: 36px;
-    height: 36px;
+    width: 44px;
+    height: 44px;
   }
 }

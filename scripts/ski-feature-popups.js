@@ -172,6 +172,17 @@ function buildPopupHtml(meta, globalIndex, viewportIndex, escapeHtml, extraRows 
   );
 }
 
+function withPopupClose(html) {
+  return (
+    `<div class="sf-popup-shell">` +
+    `<div class="sf-popup-header-actions">` +
+    `<button type="button" class="sf-popup-close" data-sf-popup-close aria-label="Close details">&times;</button>` +
+    `</div>` +
+    html +
+    `</div>`
+  );
+}
+
 export function buildSkiFeaturePopupHtml(meta, globalIndex, viewportIndex, escapeHtml, extraRows = []) {
   return buildPopupHtml(meta, globalIndex, viewportIndex, escapeHtml, extraRows);
 }
@@ -268,11 +279,7 @@ function enrichWidthFromOsmPolygons(map, meta, point) {
 export function initSkiFeaturePopups(map, options = {}) {
   const escapeHtml = options.escapeHtml || ((s) => String(s));
   const tipEl = options.tipEl || document.getElementById('vt-tooltip');
-  const popup = options.popup || new maplibregl.Popup({
-    maxWidth: '720px',
-    closeButton: true,
-    className: 'ski-feature-popup'
-  });
+  let popup = null;
 
   let lastPopupMeta = null;
   let lastPopupLngLat = null;
@@ -286,11 +293,11 @@ export function initSkiFeaturePopups(map, options = {}) {
   map.on('moveend', () => { cachedViewport = undefined; });
 
   function refreshOpenPopup() {
-    if (!lastPopupMeta || !lastPopupLngLat || !popup.isOpen()) return;
+    if (!lastPopupMeta || !lastPopupLngLat || !popup?.isOpen()) return;
     const globalIndex = getSkiFeatureStatsIndex();
     popup
       .setLngLat(lastPopupLngLat)
-      .setHTML(buildPopupHtml(lastPopupMeta, globalIndex, viewportStats(), escapeHtml));
+      .setHTML(withPopupClose(buildPopupHtml(lastPopupMeta, globalIndex, viewportStats(), escapeHtml)));
   }
 
   ensureSkiFeatureScopeSwitcher(escapeHtml);
@@ -322,11 +329,28 @@ export function initSkiFeaturePopups(map, options = {}) {
     showTip(e.point, html);
   }
 
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('[data-sf-popup-close]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    closePopup();
+  }, true);
+
   function resortDotAt(e) {
-    const id = SKI_PMTILES_LAYERS.analyzed;
-    if (!e?.point || !map.getLayer?.(id)) return false;
+    const layerIds = [
+      SKI_PMTILES_LAYERS.analyzed,
+      'ski-small-circles',
+      'ski-medium-circles',
+      'ski-large-circles',
+      'ski-mega-circles',
+      'ski-icons-small',
+      'ski-icons-medium',
+      'ski-icons-large',
+      'ski-icons-mega'
+    ].filter((id) => map.getLayer?.(id));
+    if (!e?.point || !layerIds.length) return false;
     try {
-      return map.queryRenderedFeatures(e.point, { layers: [id] }).length > 0;
+      return map.queryRenderedFeatures(e.point, { layers: layerIds }).length > 0;
     } catch (_) {
       return false;
     }
@@ -341,6 +365,8 @@ export function initSkiFeaturePopups(map, options = {}) {
     if (isPopupUiEvent(e)) return;
     if (resortDotAt(e)) return;
     if (!e.features?.length) return;
+    closePopup();
+    if (typeof options.onFeatureOpen === 'function') options.onFeatureOpen(kind);
     const feature = e.features[0];
     let meta = analyzeFeature(kind, feature);
     meta = enrichWidthFromOsmPolygons(map, meta, e.point);
@@ -353,11 +379,39 @@ export function initSkiFeaturePopups(map, options = {}) {
     const html = options.tripAddOnly
       ? tripAddHtml(escapeHtml, meta.name || (kind === 'lift' ? 'Lift' : 'Trail'), e.lngLat, meta.country)
       : buildPopupHtml(meta, globalIndex, viewportIndex, escapeHtml);
-    popup
+    createPopup()
       .setLngLat(e.lngLat)
-      .setHTML(html)
+      .setHTML(withPopupClose(html))
       .addTo(map);
     hideTip();
+  }
+
+  function resetOpenPopupState() {
+    lastPopupMeta = null;
+    lastPopupLngLat = null;
+    setOpenSkiFeatureMeta(null);
+  }
+
+  function closePopup() {
+    const current = popup;
+    popup = null;
+    if (current?.isOpen()) current.remove();
+    resetOpenPopupState();
+  }
+
+  function createPopup() {
+    const next = options.popup || new maplibregl.Popup({
+      maxWidth: '720px',
+      closeButton: false,
+      className: 'ski-feature-popup'
+    });
+    next.on('close', () => {
+      if (popup !== next) return;
+      popup = null;
+      resetOpenPopupState();
+    });
+    popup = next;
+    return next;
   }
 
   map.on('mouseenter', SKI_PMTILES_LAYERS.lifts, () => { map.getCanvas().style.cursor = 'pointer'; });
@@ -378,11 +432,5 @@ export function initSkiFeaturePopups(map, options = {}) {
     handleClick('piste', e);
   });
 
-  popup.on('close', () => {
-    lastPopupMeta = null;
-    lastPopupLngLat = null;
-    setOpenSkiFeatureMeta(null);
-  });
-
-  return { popup, ensureSkiFeatureStatsIndex };
+  return { get popup() { return popup; }, closePopup, ensureSkiFeatureStatsIndex };
 }

@@ -46,14 +46,15 @@ import {
   getIconId,
   addResortIconImages
 } from './resort-tier-icons.js';
-import { initSkiFeaturePopups } from './ski-feature-popups.js?v=11';
+import { initSkiFeaturePopups } from './ski-feature-popups.js?v=15';
 import {
   buildResortPopupHtml,
+  buildResortPopupActions,
   buildResortHoverHtml,
   buildResortStatsIndex,
   initResortPopupScopeSwitcher,
   bindResortDetailsLinks,
-  } from './ski-resort-popups.js?v=9';
+  } from './ski-resort-popups.js?v=11';
 import {
   ADMIN1_FILL,
   ADMIN1_SOURCE,
@@ -370,15 +371,24 @@ export async function initSkiResortMap(options = {}) {
 
   let resortStatsIndex = { byKey: new Map() };
 
-  function makeResortPopup(properties, latlng, wikiPage, playablePath) {
-    return buildResortPopupHtml(properties, latlng, {
+  function resortPopupOptions(properties, wikiPage, playablePath) {
+    return {
       includeRoadTripButton,
       wikiPage,
       statsIndex: resortStatsIndex,
       escapeHtml,
       playableHref: playablePath ? playableHrefFromPath(playablePath) : '',
       clayHomeHref: clayHomeHrefForWsId(properties?.winter_sports_id, clayResorts),
-    });
+      headerActions: true
+    };
+  }
+
+  function makeResortPopup(properties, latlng, wikiPage, playablePath) {
+    return buildResortPopupHtml(
+      properties,
+      latlng,
+      resortPopupOptions(properties, wikiPage, playablePath)
+    );
   }
 
   const searchResorts = [];
@@ -708,7 +718,21 @@ export async function initSkiResortMap(options = {}) {
   }
   function hideVtTip() { vtTipEl.style.display = 'none'; }
 
+  let selectedResortId = null;
+  let featurePopupApi = null;
+
+  function selectResortFeature(feat) {
+    if (selectedResortId != null) {
+      try { map.setFeatureState({ source: 'ski-resorts', id: selectedResortId }, { selected: false }); } catch (_) { /* style swap */ }
+    }
+    selectedResortId = feat && feat.id != null ? feat.id : null;
+    if (selectedResortId != null) {
+      try { map.setFeatureState({ source: 'ski-resorts', id: selectedResortId }, { selected: true }); } catch (_) { /* style swap */ }
+    }
+  }
+
   function hideResortPanel() {
+    selectResortFeature(null);
     document.querySelector('.map-wrapper')?.classList.remove('resort-open');
     resortPanel.hidden = true;
     resortPanel.classList.remove('clay-entity-panel--admin1');
@@ -726,8 +750,18 @@ export async function initSkiResortMap(options = {}) {
   }
 
   let tripPopup = null;
+  function entityPanelHeader(actions = '') {
+    return (
+      `<div class="clay-entity-header">` +
+      `<div class="clay-entity-header-actions">${actions}</div>` +
+      `<button type="button" class="clay-entity-close" data-clay-entity-close aria-label="Close details">&times;</button>` +
+      `</div>`
+    );
+  }
+
   function showTripAdd(lngLat, name, country) {
     hideResortPanel();
+    featurePopupApi?.closePopup();
     const label = escapeHtml(String(name || 'Stop'));
     const rc = country ? escapeHtml(String(country)) : '';
     const lat = Number(lngLat?.lat);
@@ -755,6 +789,9 @@ export async function initSkiResortMap(options = {}) {
       showTripAdd(latlng, name, getProp(properties, COUNTRY_KEYS));
       return;
     }
+    featurePopupApi?.closePopup();
+    tripPopup?.remove();
+    hideVtTip();
     const wikiPage = extras.wikiPage !== undefined ? extras.wikiPage : findWikiPage(properties);
     let playablePath = extras.playablePath !== undefined ? extras.playablePath : props._playablePath;
     if (!playablePath && gameResorts.length) {
@@ -763,11 +800,27 @@ export async function initSkiResortMap(options = {}) {
     }
     resortPanel.classList.remove('clay-entity-panel--admin1');
     resortPanel.classList.add('clay-entity-panel--resort');
+    const headerActions = buildResortPopupActions(
+      properties,
+      latlng,
+      resortPopupOptions(properties, wikiPage, playablePath)
+    );
     resortPanel.innerHTML =
-      `<button type="button" class="clay-entity-close" data-clay-entity-close aria-label="Close details">&times;</button>` +
+      entityPanelHeader(headerActions) +
       makeResortPopup(properties, latlng, wikiPage, playablePath);
     resortPanel.hidden = false;
     collapseLegendOnSmallScreen();
+  }
+
+  function focusResortOnMap(latlng) {
+    const lng = Number(latlng?.lng);
+    const lat = Number(latlng?.lat);
+    if (!Number.isFinite(lng) || !Number.isFinite(lat)) return;
+    map.flyTo({
+      center: [lng, lat],
+      zoom: Math.max(map.getZoom(), 14),
+      duration: 500
+    });
   }
 
   let parquetRows = null;
@@ -775,11 +828,14 @@ export async function initSkiResortMap(options = {}) {
   let hoveredAdmin1 = null;
 
   function showAdmin1Panel(props) {
+    featurePopupApi?.closePopup();
+    tripPopup?.remove();
+    hideVtTip();
     const entity = admin1EntityFromProps(props);
     resortPanel.classList.remove('clay-entity-panel--resort');
     resortPanel.classList.add('clay-entity-panel--admin1');
     resortPanel.innerHTML =
-      `<button type="button" class="clay-entity-close" data-clay-entity-close aria-label="Close details">&times;</button>` +
+      entityPanelHeader() +
       buildAdmin1StatsHtml(entity, parquetRows, parquetReady);
     resortPanel.hidden = false;
     collapseLegendOnSmallScreen();
@@ -830,16 +886,7 @@ export async function initSkiResortMap(options = {}) {
     });
   }
 
-  let selectedResortId = null;
-  function selectResortFeature(feat) {
-    if (selectedResortId != null) {
-      try { map.setFeatureState({ source: 'ski-resorts', id: selectedResortId }, { selected: false }); } catch (_) { /* style swap */ }
-    }
-    selectedResortId = feat && feat.id != null ? feat.id : null;
-    if (selectedResortId != null) {
-      try { map.setFeatureState({ source: 'ski-resorts', id: selectedResortId }, { selected: true }); } catch (_) { /* style swap */ }
-    }
-  }
+  let handledResortPointerEvent = null;
 
   function attachResortLayerEvents(layerIds) {
     if (isCountryRegion) return;
@@ -859,6 +906,8 @@ export async function initSkiResortMap(options = {}) {
       map.on('mouseleave', id, () => { map.getCanvas().style.cursor = ''; hideVtTip(); });
       map.on('click', id, (e) => {
         if (!e.features.length) return;
+        if (handledResortPointerEvent === e.originalEvent) return;
+        handledResortPointerEvent = e.originalEvent;
         if (!tripAddOnly) selectResortFeature(e.features[0]);
         const p = e.features[0].properties;
         if (playableMode && p._playablePath && onPlayablePick) {
@@ -867,10 +916,9 @@ export async function initSkiResortMap(options = {}) {
         }
         const [featLng, featLat] = e.features[0].geometry?.coordinates || [];
         const at = Number.isFinite(featLng) ? { lng: featLng, lat: featLat } : e.lngLat;
-        if (!tripAddOnly && id.includes('circles') && !region) {
-          map.flyTo({ center: e.lngLat, zoom: Math.max(map.getZoom() + 4, 11), duration: 500 });
-        } else {
-          showResortPopup(at, p);
+        showResortPopup(at, p);
+        if (!tripAddOnly && !region) {
+          focusResortOnMap(at);
         }
       });
     });
@@ -901,6 +949,7 @@ export async function initSkiResortMap(options = {}) {
       const [featLng, featLat] = feat.geometry?.coordinates || [];
       const at = Number.isFinite(featLng) ? { lng: featLng, lat: featLat } : e.lngLat;
       showResortPopup(at, {}, { properties, latlng: at });
+      focusResortOnMap(at);
     });
   }
 
@@ -975,15 +1024,13 @@ export async function initSkiResortMap(options = {}) {
       onPlayablePick(r.playablePath);
       return;
     }
-    map.flyTo({ center: [r.latlng.lng, r.latlng.lat], zoom: 16, duration: 600 });
-    map.once('moveend', () => {
-      showResortPopup(r.latlng, {}, {
-        properties: r.properties,
-        latlng: r.latlng,
-        wikiPage: r.wikiPage,
-        playablePath: r.playablePath,
-      });
+    showResortPopup(r.latlng, {}, {
+      properties: r.properties,
+      latlng: r.latlng,
+      wikiPage: r.wikiPage,
+      playablePath: r.playablePath,
     });
+    focusResortOnMap(r.latlng);
   }
 
   const searchable = (r) => foldDiacritics(r.searchText || r.name).toLowerCase();
@@ -1064,7 +1111,15 @@ export async function initSkiResortMap(options = {}) {
     applyTripHighlights();
   }
 
-  initSkiFeaturePopups(map, { escapeHtml, tipEl: vtTipEl, tripAddOnly });
+  featurePopupApi = initSkiFeaturePopups(map, {
+    escapeHtml,
+    tipEl: vtTipEl,
+    tripAddOnly,
+    onFeatureOpen: () => {
+      tripPopup?.remove();
+      hideResortPanel();
+    }
+  });
   initResortPopupScopeSwitcher(resortStatsIndex, escapeHtml);
 
   console.log('[ski-map] interactive', loadMs(tInit) + 'ms from init');

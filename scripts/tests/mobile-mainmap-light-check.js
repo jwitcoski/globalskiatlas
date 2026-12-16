@@ -40,6 +40,15 @@ const beforeClick = popups.slice(popups.indexOf("export function initSkiFeatureP
 assert.doesNotMatch(beforeClick, /ensureSkiFeatureStatsIndex\(/);
 assert.match(popups.slice(popups.indexOf("function handleClick")), /ensureSkiFeatureStatsIndex\(/);
 assert.match(popups, /if \(resortDotAt\(e\)\) return;/);
+assert.match(popups, /onFeatureOpen/);
+assert.match(popups, /closePopup/);
+assert.match(popups, /ski-small-circles/);
+assert.match(popups, /closeButton: false/);
+assert.match(popups, /withPopupClose/);
+assert.match(popups, /data-sf-popup-close/);
+assert.match(popups, /closePopup\(\);\s*if \(typeof options\.onFeatureOpen/);
+assert.match(popups, /lastPopupMeta = meta;[\s\S]*createPopup\(\)/);
+assert.match(popups, /get popup\(\) \{ return popup; \}/);
 
 const statsSrc = readFileSync(join(root, "scripts/ski-feature-stats.js"), "utf8");
 const viewportFn = statsSrc.slice(statsSrc.indexOf("export function buildViewportStatsIndex"), statsSrc.indexOf("export function isGlobalStatsReady"));
@@ -55,6 +64,28 @@ const byPrefix = matchPlayableResort(0, 0, "Nope", { osm_id: "42" }, [
   { id: "42_v2", winter_sports_id: "", name: "Prefixed", lat: 10, lon: 10 }
 ]);
 assert.equal(byPrefix?.id, "42_v2");
+
+assert.match(src, /handledResortPointerEvent === e\.originalEvent/);
+assert.match(src, /showResortPopup\(at, p\)/);
+assert.match(src, /center: \[lng, lat\]/);
+assert.match(src, /zoom: Math\.max\(map\.getZoom\(\), 14\)/);
+assert.doesNotMatch(src, /map\.flyTo\(\{ center: e\.lngLat/);
+assert.doesNotMatch(src, /map\.once\('moveend', \(\) => \{\s*showResortPopup/);
+assert.match(src, /class="clay-entity-header"/);
+assert.match(src, /clay-entity-header-actions/);
+assert.match(src, /buildResortPopupActions/);
+assert.doesNotMatch(src, /clay-entity-header-title/);
+
+const mainSrc = readFileSync(join(root, "scripts/mainmap-ml-main.js"), "utf8");
+assert.match(mainSrc, /latParam !== null && lngParam !== null/);
+assert.doesNotMatch(mainSrc, /map\.once\('moveend'/);
+
+const popupCss = readFileSync(join(root, "css/map-popups.css"), "utf8");
+assert.match(popupCss, /\.clay-entity-header \.clay-entity-close/);
+assert.match(popupCss, /flex: 0 0 44px/);
+assert.match(popupCss, /min-height: 44px/);
+assert.match(popupCss, /\.sf-popup-close/);
+assert.match(popupCss, /position: sticky/);
 
 const logoWebp = readFileSync(join(root, "assets/logo.webp"));
 assert.ok(logoWebp.length < 30 * 1024, `logo.webp must be under 30KB, got ${logoWebp.length}`);
