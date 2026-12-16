@@ -86,13 +86,58 @@ async function recordVerification(body, now = new Date()) {
   } else if (answer === 'yes') verify.yesCount = Number(verify.yesCount || 0) + 1;
   else if (answer === 'no') verify.noCount = Number(verify.noCount || 0) + 1;
   else verify.unknownCount = Number(verify.unknownCount || 0) + 1;
-  // Drop legacy promote-cycle fields; votes stay as index tallies only.
-  delete verify.candidateAnswer;
-  delete verify.candidateCount;
-  delete verify.promotedAnswer;
-  delete verify.promotedAt;
+  if (previous && previous !== answer && answer !== 'unknown') {
+    verify.candidateAnswer = answer;
+    verify.candidateCount = 1;
+  } else if (answer !== 'unknown') {
+    if (verify.candidateAnswer === answer) verify.candidateCount = Number(verify.candidateCount || 0) + 1;
+    else {
+      verify.candidateAnswer = answer;
+      verify.candidateCount = 1;
+    }
+  }
   verify.updatedAt = now.toISOString();
   await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
+  if (answer !== 'unknown' && Number(verify.candidateCount || 0) >= 5 && verify.promotedAnswer !== answer) {
+    verify.promotedAnswer = answer;
+    verify.promotedAt = now.toISOString();
+    verify.candidateAnswer = null;
+    verify.candidateCount = 0;
+    await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
+    if (winterSportsId) {
+      const remove = field === 'passes' && answer === 'none';
+      const storedValue = field === 'passes'
+        ? (answer === 'none' ? null : [answer])
+        : answer === 'yes';
+      const set = ['#locked = :locked', '#src = :src', '#kind = :kind', '#at = :at', '#rowAt = :rowAt'];
+      if (!remove) set.push('#f = :v');
+      await client.send(new UpdateCommand({
+        TableName: process.env.RESORT_FACTS_TABLE || 'atlas-ResortFacts',
+        Key: { winterSportsId },
+        ConditionExpression: 'attribute_exists(winterSportsId)',
+        UpdateExpression: 'SET ' + set.join(', ') + (remove ? ' REMOVE #f' : ''),
+        ExpressionAttributeNames: {
+          '#f': field,
+          '#locked': field + 'Locked',
+          '#src': field + 'Source',
+          '#kind': field + 'SourceKind',
+          '#at': field + 'UpdatedAt',
+          '#rowAt': 'updatedAt',
+        },
+        ExpressionAttributeValues: {
+          ':locked': true,
+          ':src': 'crowdsourced',
+          ':kind': 'crowd',
+          ':at': now.toISOString(),
+          ':rowAt': now.toISOString(),
+          ...(!remove ? { ':v': storedValue } : {}),
+        },
+      })).catch((err) => {
+        if (err && err.name !== 'ConditionalCheckFailedException') throw err;
+      });
+    }
+    return { status: 200, body: { ok: true, promoted: true, answer } };
+  }
   return { status: 204, body: null };
 }
 
@@ -118,6 +163,9 @@ async function getVerification(query) {
       noCount: Number(item.noCount || 0),
       unknownCount: Number(item.unknownCount || 0),
       answerCount: item.answerCount || {},
+      candidateAnswer: item.candidateAnswer || null,
+      candidateCount: Number(item.candidateCount || 0),
+      promotedAnswer: item.promotedAnswer || null,
     },
   };
 }
