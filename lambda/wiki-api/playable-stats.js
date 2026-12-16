@@ -14,6 +14,10 @@ function safeWorldId(value) {
 function safeSessionId(value) {
   return /^[a-zA-Z0-9_-]{8,160}$/.test(String(value || '').trim()) ? String(value).trim() : '';
 }
+function safeUsername(value) {
+  const username = String(value || '').trim().replace(/\s+/g, ' ');
+  return /^[a-zA-Z0-9][a-zA-Z0-9 _.-]{1,23}$/.test(username) ? username : '';
+}
 
 async function recordStart(body, now = new Date()) {
   const worldId = safeWorldId(body.worldId || body.world_id);
@@ -86,58 +90,13 @@ async function recordVerification(body, now = new Date()) {
   } else if (answer === 'yes') verify.yesCount = Number(verify.yesCount || 0) + 1;
   else if (answer === 'no') verify.noCount = Number(verify.noCount || 0) + 1;
   else verify.unknownCount = Number(verify.unknownCount || 0) + 1;
-  if (previous && previous !== answer && answer !== 'unknown') {
-    verify.candidateAnswer = answer;
-    verify.candidateCount = 1;
-  } else if (answer !== 'unknown') {
-    if (verify.candidateAnswer === answer) verify.candidateCount = Number(verify.candidateCount || 0) + 1;
-    else {
-      verify.candidateAnswer = answer;
-      verify.candidateCount = 1;
-    }
-  }
+  // Drop legacy promote-cycle fields; votes stay as index tallies only.
+  delete verify.candidateAnswer;
+  delete verify.candidateCount;
+  delete verify.promotedAnswer;
+  delete verify.promotedAt;
   verify.updatedAt = now.toISOString();
   await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
-  if (answer !== 'unknown' && Number(verify.candidateCount || 0) >= 5 && verify.promotedAnswer !== answer) {
-    verify.promotedAnswer = answer;
-    verify.promotedAt = now.toISOString();
-    verify.candidateAnswer = null;
-    verify.candidateCount = 0;
-    await client.send(new PutCommand({ TableName: tableName, Item: { ...verifyKey, ...verify } }));
-    if (winterSportsId) {
-      const remove = field === 'passes' && answer === 'none';
-      const storedValue = field === 'passes'
-        ? (answer === 'none' ? null : [answer])
-        : answer === 'yes';
-      const set = ['#locked = :locked', '#src = :src', '#kind = :kind', '#at = :at', '#rowAt = :rowAt'];
-      if (!remove) set.push('#f = :v');
-      await client.send(new UpdateCommand({
-        TableName: process.env.RESORT_FACTS_TABLE || 'atlas-ResortFacts',
-        Key: { winterSportsId },
-        ConditionExpression: 'attribute_exists(winterSportsId)',
-        UpdateExpression: 'SET ' + set.join(', ') + (remove ? ' REMOVE #f' : ''),
-        ExpressionAttributeNames: {
-          '#f': field,
-          '#locked': field + 'Locked',
-          '#src': field + 'Source',
-          '#kind': field + 'SourceKind',
-          '#at': field + 'UpdatedAt',
-          '#rowAt': 'updatedAt',
-        },
-        ExpressionAttributeValues: {
-          ':locked': true,
-          ':src': 'crowdsourced',
-          ':kind': 'crowd',
-          ':at': now.toISOString(),
-          ':rowAt': now.toISOString(),
-          ...(!remove ? { ':v': storedValue } : {}),
-        },
-      })).catch((err) => {
-        if (err && err.name !== 'ConditionalCheckFailedException') throw err;
-      });
-    }
-    return { status: 200, body: { ok: true, promoted: true, answer } };
-  }
   return { status: 204, body: null };
 }
 
@@ -163,9 +122,6 @@ async function getVerification(query) {
       noCount: Number(item.noCount || 0),
       unknownCount: Number(item.unknownCount || 0),
       answerCount: item.answerCount || {},
-      candidateAnswer: item.candidateAnswer || null,
-      candidateCount: Number(item.candidateCount || 0),
-      promotedAnswer: item.promotedAnswer || null,
     },
   };
 }
@@ -197,7 +153,7 @@ async function recordRun(body, now = new Date()) {
       worldId,
       topSpeedKph: Math.max(Number(prior.topSpeedKph || 0), run.topSpeedKph),
       largestJumpMeters: Math.max(Number(prior.largestJumpMeters || 0), run.largestJumpMeters),
-      walkedMeters: Number(prior.walkedMeters || 0) + run.walkedMeters,
+      walkedMeters: Math.max(Number(prior.walkedMeters || 0), run.walkedMeters),
       longestPlayedSeconds: Math.max(Number(prior.longestPlayedSeconds || 0), run.longestPlayedSeconds),
       mostTrailsSkied: Math.max(Number(prior.mostTrailsSkied || 0), run.mostTrailsSkied),
       longestDistanceMeters: Math.max(Number(prior.longestDistanceMeters || 0), run.longestDistanceMeters),
@@ -208,7 +164,56 @@ async function recordRun(body, now = new Date()) {
       updatedAt: now.toISOString(),
     },
   }));
+  if (body.username && body.metric) return recordAchievement(body, now);
   return { status: 204, body: null };
+}
+
+async function recordAchievement(body, now = new Date()) {
+  const worldId = safeWorldId(body.worldId || body.world_id);
+  const sessionId = safeSessionId(body.sessionId || body.session_id);
+  const username = safeUsername(body.username);
+  const metric = String(body.metric || '');
+  const limits = {
+    topSpeedKph: 250,
+    largestJumpMeters: 50,
+    walkedMeters: 1000000,
+    longestPlayedSeconds: 604800,
+    mostTrailsSkied: 10000,
+    longestDistanceMeters: 1000000,
+    mostVerticalDropMeters: 100000,
+    highestAltitudeMeters: 10000,
+    longestAirSeconds: 300,
+  };
+  if (!worldId || !sessionId || !username || !Object.hasOwn(limits, metric)) {
+    return { status: 400, body: { ok: false, error: 'Invalid achievement' } };
+  }
+  const value = Math.max(0, Math.min(limits[metric], Number(body.metrics?.[metric]) || 0));
+  if (!value) return { status: 400, body: { ok: false, error: 'Invalid achievement value' } };
+  const record = { worldId, sessionId, username, metric, value, recordedAt: now.toISOString() };
+  const leaderboard = (await queryItems('FUN')).reduce((best, row) => {
+    const rowValue = Number(row[metric] || 0);
+    return !best || rowValue > best.value ? { worldId: row.worldId, metric, value: rowValue } : best;
+  }, null);
+  if (leaderboard && value < leaderboard.value) {
+    return { status: 409, body: { ok: false, conflict: true, record: leaderboard } };
+  }
+  try {
+    await client.send(new PutCommand({
+      TableName: tableName,
+      Item: { pk: 'RECORD', sk: `METRIC#${metric}`, ...record },
+      ConditionExpression: 'attribute_not_exists(#value) OR #value < :value',
+      ExpressionAttributeNames: { '#value': 'value' },
+      ExpressionAttributeValues: { ':value': value },
+    }));
+    return { status: 200, body: { ok: true, record } };
+  } catch (error) {
+    if (error?.name !== 'ConditionalCheckFailedException') throw error;
+    const found = await client.send(new GetCommand({
+      TableName: tableName,
+      Key: { pk: 'RECORD', sk: `METRIC#${metric}` },
+    }));
+    return { status: 409, body: { ok: false, conflict: true, record: found.Item || null } };
+  }
 }
 
 async function queryItems(pk, skPrefix) {
@@ -270,6 +275,15 @@ async function getStats(period, now = new Date()) {
   const highestAltitude = funRows.reduce((best, row) => row.highestAltitudeMeters > (best?.highestAltitudeMeters || 0) ? row : best, null);
   const longestAir = funRows.reduce((best, row) => row.longestAirSeconds > (best?.longestAirSeconds || 0) ? row : best, null);
   const mostCrashes = funRows.reduce((best, row) => row.crashCount > (best?.crashCount || 0) ? row : best, null);
+  const records = {};
+  for (const item of await queryItems('RECORD')) {
+    if (item.metric) records[item.metric] = {
+      worldId: item.worldId,
+      username: item.username,
+      value: Number(item.value || 0),
+      recordedAt: item.recordedAt,
+    };
+  }
   return {
     status: 200,
     body: {
@@ -291,6 +305,7 @@ async function getStats(period, now = new Date()) {
         longestAir: longestAir ? { worldId: longestAir.worldId, longestAirSeconds: longestAir.longestAirSeconds } : null,
         mostCrashes: mostCrashes ? { worldId: mostCrashes.worldId, crashCount: mostCrashes.crashCount } : null,
       },
+      records,
     },
   };
 }
@@ -304,6 +319,7 @@ async function handlePlayableRequest({ method, pathParts, query, body }) {
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'start') return recordStart(body || {});
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'heartbeat') return heartbeat(body || {});
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'run') return recordRun(body || {});
+  if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'record') return recordAchievement(body || {});
   if (method === 'POST' && pathParts.length === 2 && pathParts[1] === 'verify') return recordVerification(body || {});
   return null;
 }

@@ -52,7 +52,22 @@
       let movingForward = false;
       let running = false;
       let runStarted = false;
-      let runStartedAt = 0;
+      let recordPaused = false;
+      let recordMapWasOpen = false;
+      let recordBaselines = null;
+      let pendingRecord = null;
+      const checkedRecords = new Set();
+      const recordDefinitions = [
+        { metric: "topSpeedKph", record: "fastest", label: "fastest speed", format: (value) => `${Math.round(value)} km/h` },
+        { metric: "largestJumpMeters", record: "biggestJump", label: "biggest jump", format: (value) => `${value.toFixed(1)} m` },
+        { metric: "walkedMeters", record: "mostWalked", label: "longest walk", format: (value) => `${(value / 1000).toFixed(1)} km` },
+        { metric: "mostTrailsSkied", record: "mostTrails", label: "most trails skied", format: (value) => `${Math.round(value)} trails` },
+        { metric: "longestPlayedSeconds", record: "longestSession", label: "longest session", format: (value) => `${Math.round(value / 60)} min` },
+        { metric: "longestDistanceMeters", record: "longestDistance", label: "longest ride", format: (value) => `${(value / 1000).toFixed(1)} km` },
+        { metric: "mostVerticalDropMeters", record: "mostVertical", label: "most vertical", format: (value) => `${Math.round(value)} m` },
+        { metric: "highestAltitudeMeters", record: "highestAltitude", label: "highest altitude", format: (value) => `${Math.round(value)} m` },
+        { metric: "longestAirSeconds", record: "longestAir", label: "longest air", format: (value) => `${value.toFixed(1)} sec` },
+      ];
       const skiedTrails = new Set();
       let previousAltitude = null;
       const heldKeys = new Set();
@@ -82,9 +97,11 @@
       window.setInterval(() => {
         if (!runStarted) return;
         const now = performance.now();
-        const dt = Math.max(0, (now - metricLast) / 1000);
+        const elapsedSeconds = Math.max(0, (now - metricLast) / 1000);
         metricLast = now;
-        runMetrics.longestPlayedSeconds = Math.max(runMetrics.longestPlayedSeconds, (now - runStartedAt) / 1000);
+        if (document.hidden || recordPaused || window.__game?.bigMap?.isOpen) return;
+        const dt = Math.min(elapsedSeconds, 1);
+        runMetrics.longestPlayedSeconds += dt;
         runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
         const speed = Number(document.getElementById("speed")?.textContent.replace(/[^0-9.]/g, "")) || 0;
         const alt = Number(document.getElementById("alt")?.textContent.replace(/[^0-9.-]/g, ""));
@@ -100,12 +117,65 @@
         if (walking && (movingForward || running)) {
           runMetrics.walkedMeters += Math.max(0, speed) * dt / 3.6;
         }
+        checkForRecord();
       }, 250);
+      fetch("/api/playable/stats?period=all", { cache: "no-store" })
+        .then((response) => {
+          if (!response.ok) throw new Error(`Record baseline request failed: ${response.status}`);
+          return response.json();
+        })
+        .then((stats) => {
+          recordBaselines = Object.fromEntries(recordDefinitions.map((definition) => {
+            const leaderboardValue = Number(stats.fun?.[definition.record]?.[definition.metric] || 0);
+            const namedValue = Number(stats.records?.[definition.metric]?.value || 0);
+            return [definition.metric, Math.max(leaderboardValue, namedValue)];
+          }));
+        })
+        .catch(() => {});
+      function checkForRecord() {
+        if (!recordBaselines || recordPaused || !runStarted) return;
+        const reached = recordDefinitions.find((definition) =>
+          !checkedRecords.has(definition.metric)
+          && runMetrics[definition.metric] > 0
+          && runMetrics[definition.metric] > (recordBaselines[definition.metric] || 0)
+        );
+        if (!reached) return;
+        checkedRecords.add(reached.metric);
+        pendingRecord = reached;
+        recordPaused = true;
+        recordMapWasOpen = Boolean(window.__game?.bigMap?.isOpen);
+        if (window.__game?.bigMap) window.__game.bigMap.isOpen = true;
+        heldKeys.clear();
+        movingForward = false;
+        running = false;
+        const dialog = document.getElementById("record-dialog");
+        document.getElementById("record-title").textContent = `New ${reached.label} record!`;
+        document.getElementById("record-copy").textContent =
+          `${reached.format(runMetrics[reached.metric])} at ${document.querySelector("#title .where")?.textContent || "this mountain"}. Add your rider name to the record.`;
+        document.getElementById("record-status").textContent = "";
+        dialog.querySelector("form").dataset.saved = "";
+        dialog.querySelector("button[type=submit]").disabled = false;
+        dialog.querySelector("button[type=submit]").textContent = "Save record";
+        dialog.showModal();
+        dialog.querySelector("input").focus();
+        gtag("event", "playable_record_reached", {
+          metric: reached.metric,
+          world_id: new URLSearchParams(location.search).get("world") || "",
+        });
+      }
+      function resumeAfterRecord() {
+        const dialog = document.getElementById("record-dialog");
+        if (dialog?.open) dialog.close();
+        recordPaused = false;
+        pendingRecord = null;
+        if (window.__game?.bigMap) window.__game.bigMap.isOpen = recordMapWasOpen;
+        metricLast = performance.now();
+        previousAltitude = null;
+      }
       function sendRunMetrics() {
         if (!runStarted) return;
         const world = new URLSearchParams(location.search).get("world") || "";
         if (!world) return;
-        if (runStartedAt) runMetrics.longestPlayedSeconds = Math.max(runMetrics.longestPlayedSeconds, (performance.now() - runStartedAt) / 1000);
         runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
         fetch("/api/playable/run", {
           method: "POST",
@@ -135,15 +205,85 @@
         };
         skiedTrails.clear();
         previousAltitude = null;
-        runStartedAt = performance.now();
         metricLast = performance.now();
         runStarted = true;
+        checkedRecords.clear();
         playableActivity("start");
       });
       window.addEventListener("pagehide", sendRunMetrics);
+      document.addEventListener("visibilitychange", () => {
+        metricLast = performance.now();
+        previousAltitude = null;
+        heldKeys.clear();
+        movingForward = false;
+        running = false;
+      });
       window.setInterval(() => {
         if (!document.hidden) playableActivity("heartbeat");
       }, 60000);
+      document.addEventListener("DOMContentLoaded", () => {
+        const dialog = document.getElementById("record-dialog");
+        const form = dialog.querySelector("form");
+        const username = document.getElementById("record-username");
+        const submit = form.querySelector("button[type=submit]");
+        const status = document.getElementById("record-status");
+        try {
+          username.value = localStorage.getItem("gsa-playable-username") || "";
+        } catch (_) {}
+        dialog.querySelector(".keep-riding").addEventListener("click", resumeAfterRecord);
+        dialog.addEventListener("cancel", (event) => {
+          event.preventDefault();
+          resumeAfterRecord();
+        });
+        form.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          if (form.dataset.saved) return resumeAfterRecord();
+          if (!pendingRecord) return;
+          const cleanUsername = username.value.trim();
+          if (!/^[a-zA-Z0-9][a-zA-Z0-9 _.-]{1,23}$/.test(cleanUsername)) {
+            status.textContent = "Use 2–24 letters, numbers, spaces, dots, dashes, or underscores.";
+            username.focus();
+            return;
+          }
+          submit.disabled = true;
+          status.textContent = "Saving record…";
+          try {
+            const response = await fetch("/api/playable/run", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                worldId: new URLSearchParams(location.search).get("world") || "",
+                sessionId: playableSessionId(),
+                username: cleanUsername,
+                metric: pendingRecord.metric,
+                metrics: runMetrics,
+              }),
+            });
+            const result = await response.json().catch(() => ({}));
+            if (response.status === 409) {
+              status.textContent = "Another rider has already beaten it. Keep riding for the next record!";
+            } else if (!response.ok) {
+              throw new Error(result.error || result.message || `Record request failed: ${response.status}`);
+            } else {
+              status.textContent = `Saved, ${cleanUsername}! This mountain is on the record board.`;
+              form.dataset.saved = "true";
+              submit.textContent = "Keep riding";
+              try { localStorage.setItem("gsa-playable-username", cleanUsername); } catch (_) {}
+              gtag("event", "playable_record_saved", {
+                metric: pendingRecord.metric,
+                world_id: new URLSearchParams(location.search).get("world") || "",
+              });
+            }
+          } catch (error) {
+            console.error("Could not save playable record.", error);
+            status.textContent = error instanceof TypeError
+              ? "The game server is unavailable. Reconnect, then try again."
+              : `${error.message || "The record could not be saved."} Try again.`;
+          } finally {
+            submit.disabled = false;
+          }
+        });
+      });
     </script>
     <script src="./stay.js" defer></script>
     <title>Ski Game – Global Ski Atlas</title>
@@ -210,6 +350,17 @@
       #lift-verification .question-actions button.leave { background: #eef4f7; }
       #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; pointer-events: none; }
       #lift-verification:focus { outline: none; }
+      #record-dialog { width: min(420px, calc(100% - 24px)); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; }
+      #record-dialog::backdrop { background: rgba(10,28,45,.64); }
+      #record-dialog h2 { margin: 0 0 8px; color: #1a4d8c; font-size: 26px; line-height: 1.1; }
+      #record-dialog p { margin: 0 0 16px; line-height: 1.4; }
+      #record-dialog label { display: block; margin-bottom: 6px; font-weight: 800; }
+      #record-dialog input { box-sizing: border-box; width: 100%; min-height: 48px; margin-bottom: 12px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 10px; font: 16px system-ui, Roboto, sans-serif; }
+      #record-dialog .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+      #record-dialog button { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 800 15px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #record-dialog button[type="submit"] { background: var(--accent); }
+      #record-dialog button:focus-visible, #record-dialog input:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      #record-dialog #record-status { min-height: 24px; margin: 10px 0 0; color: #0f766e; font-weight: 700; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
         #touch { display: block; }
@@ -287,6 +438,19 @@
       <p class="thanks" hidden>Thanks for contributing to Global Ski Atlas.</p>
       <div class="results" aria-label="Current verification votes" hidden></div>
     </section>
+    <dialog id="record-dialog" aria-labelledby="record-title">
+      <form>
+        <h2 id="record-title">New record!</h2>
+        <p id="record-copy">Add your rider name to the record.</p>
+        <label for="record-username">Rider name</label>
+        <input id="record-username" name="username" type="text" minlength="2" maxlength="24" autocomplete="nickname" required>
+        <div class="actions">
+          <button type="button" class="keep-riding">Keep riding</button>
+          <button type="submit">Save record</button>
+        </div>
+        <p id="record-status" role="status" aria-live="polite"></p>
+      </form>
+    </dialog>
     <p id="play-data-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <!-- Sidebar menu: icon rail on the left edge, with panels that open beside it. -->

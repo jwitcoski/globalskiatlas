@@ -569,10 +569,40 @@ app.post('/api/playable/run', rateLimitByIp('playableRun', 30), async (req, res)
       req.body?.metrics || {}
     );
     if (!result.ok) return res.status(400).json(result);
+    if (req.body?.username && req.body?.metric) {
+      const record = await playableStats.recordAchievement(
+        req.body?.worldId || req.body?.world_id,
+        req.body?.sessionId || req.body?.session_id,
+        req.body.username,
+        req.body.metric,
+        req.body?.metrics || {}
+      );
+      if (record.conflict) return res.status(409).json(record);
+      if (!record.ok) return res.status(400).json(record);
+      return res.json(record);
+    }
     res.status(204).end();
   } catch (err) {
     console.error('POST playable/run', err);
     res.status(500).json({ error: 'Could not record playable run' });
+  }
+});
+
+app.post('/api/playable/record', rateLimitByIp('playableRecord', 30), async (req, res) => {
+  try {
+    const result = await playableStats.recordAchievement(
+      req.body?.worldId || req.body?.world_id,
+      req.body?.sessionId || req.body?.session_id,
+      req.body?.username,
+      req.body?.metric,
+      req.body?.metrics || {}
+    );
+    if (result.conflict) return res.status(409).json(result);
+    if (!result.ok) return res.status(400).json(result);
+    res.json(result);
+  } catch (err) {
+    console.error('POST playable/record', err);
+    res.status(500).json({ error: 'Could not record playable achievement' });
   }
 });
 
