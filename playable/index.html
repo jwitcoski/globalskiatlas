@@ -486,22 +486,30 @@
         function renderFunStats() {
           const fun = activity.fun || {};
           const records = [
-            { value: fun.fastest ? `${Math.round(fun.fastest.topSpeedKph)} km/h` : "—", label: "Fastest", row: fun.fastest },
-            { value: fun.biggestJump ? `${Math.round(fun.biggestJump.largestJumpMeters)} m` : "—", label: "Biggest jump", row: fun.biggestJump },
-            { value: fun.mostWalked ? `${(fun.mostWalked.walkedMeters / 1000).toFixed(1)} km` : "—", label: "Most walked", row: fun.mostWalked },
-            { value: fun.mostTrails ? `${fun.mostTrails.mostTrailsSkied} trails` : "—", label: "Most trails", row: fun.mostTrails },
-            { value: fun.longestSession ? `${Math.round(fun.longestSession.longestPlayedSeconds / 60)} min` : "—", label: "Longest session", row: fun.longestSession },
-            { value: fun.longestDistance ? `${(fun.longestDistance.longestDistanceMeters / 1000).toFixed(1)} km` : "—", label: "Longest ride", row: fun.longestDistance },
-            { value: fun.mostVertical ? `${Math.round(fun.mostVertical.mostVerticalDropMeters)} m` : "—", label: "Most vertical", row: fun.mostVertical },
-            { value: fun.highestAltitude ? `${Math.round(fun.highestAltitude.highestAltitudeMeters)} m` : "—", label: "Highest reached", row: fun.highestAltitude },
-            { value: fun.longestAir ? `${fun.longestAir.longestAirSeconds.toFixed(1)} sec` : "—", label: "Longest air", row: fun.longestAir },
+            { metric: "topSpeedKph", value: fun.fastest ? `${Math.round(fun.fastest.topSpeedKph)} km/h` : "—", label: "Fastest", row: fun.fastest },
+            { metric: "largestJumpMeters", value: fun.biggestJump ? `${Math.round(fun.biggestJump.largestJumpMeters)} m` : "—", label: "Biggest jump", row: fun.biggestJump },
+            { metric: "walkedMeters", value: fun.mostWalked ? `${(fun.mostWalked.walkedMeters / 1000).toFixed(1)} km` : "—", label: "Most walked", row: fun.mostWalked },
+            { metric: "mostTrailsSkied", value: fun.mostTrails ? `${fun.mostTrails.mostTrailsSkied} trails` : "—", label: "Most trails", row: fun.mostTrails },
+            { metric: "longestPlayedSeconds", value: fun.longestSession ? `${Math.round(fun.longestSession.longestPlayedSeconds / 60)} min` : "—", label: "Longest session", row: fun.longestSession },
+            { metric: "longestDistanceMeters", value: fun.longestDistance ? `${(fun.longestDistance.longestDistanceMeters / 1000).toFixed(1)} km` : "—", label: "Longest ride", row: fun.longestDistance },
+            { metric: "mostVerticalDropMeters", value: fun.mostVertical ? `${Math.round(fun.mostVertical.mostVerticalDropMeters)} m` : "—", label: "Most vertical", row: fun.mostVertical },
+            { metric: "highestAltitudeMeters", value: fun.highestAltitude ? `${Math.round(fun.highestAltitude.highestAltitudeMeters)} m` : "—", label: "Highest reached", row: fun.highestAltitude },
+            { metric: "longestAirSeconds", value: fun.longestAir ? `${fun.longestAir.longestAirSeconds.toFixed(1)} sec` : "—", label: "Longest air", row: fun.longestAir },
             { value: fun.mostCrashes ? `${fun.mostCrashes.crashCount} crashes` : "—", label: "Most crashes", row: fun.mostCrashes },
           ];
           for (let i = 0; i < 3; i++) {
             const record = records[(funIndex + i) % records.length];
-            $(`fun-stat-${i + 1}`).textContent = record.value;
+            const stat = $(`fun-stat-${i + 1}`);
+            const holder = activity.records?.[record.metric];
+            const worldId = holder?.worldId || record.row?.worldId;
+            const mountain = worldId ? byKey.get(worldId)?.name || worldId : "";
+            const detail = holder && mountain ? `${holder.username} · ${mountain}` : mountain;
+            stat.textContent = record.value;
             $(`fun-label-${i + 1}`).textContent = record.label;
-            $(`fun-stat-${i + 1}`).title = record.row ? byKey.get(record.row.worldId)?.name || record.row.worldId : "";
+            stat.parentElement.title = detail;
+            stat.parentElement.setAttribute("aria-label", detail
+              ? `${record.label}: ${record.value}, ${holder ? "set by" : "at"} ${detail}`
+              : `${record.label}: ${record.value}`);
           }
         }
 
