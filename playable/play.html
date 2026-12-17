@@ -46,12 +46,15 @@
         mostVerticalDropMeters: 0,
         highestAltitudeMeters: 0,
         longestAirSeconds: 0,
+        mostJumpTurns: 0,
+        mostLiftRides: 0,
         crashCount: 0,
       };
       let walking = false;
       let movingForward = false;
       let running = false;
       let runStarted = false;
+      let previousGameState = "";
       let recordPaused = false;
       let recordMapWasOpen = false;
       let recordBaselines = null;
@@ -67,6 +70,8 @@
         { metric: "mostVerticalDropMeters", record: "mostVertical", label: "most vertical", format: (value) => `${Math.round(value)} m` },
         { metric: "highestAltitudeMeters", record: "highestAltitude", label: "highest altitude", format: (value) => `${Math.round(value)} m` },
         { metric: "longestAirSeconds", record: "longestAir", label: "longest air", format: (value) => `${value.toFixed(1)} sec` },
+        { metric: "mostJumpTurns", record: "mostJumpTurns", label: "most turns on a jump", format: (value) => `${value.toFixed(1)} turns` },
+        { metric: "mostLiftRides", record: "mostLiftRides", label: "most lift rides", format: (value) => `${Math.round(value)} rides` },
       ];
       const skiedTrails = new Set();
       let previousAltitude = null;
@@ -85,6 +90,7 @@
         const detail = event.detail || {};
         runMetrics.largestJumpMeters = Math.max(runMetrics.largestJumpMeters, Number(detail.distance) || 0, Number(detail.height) || 0);
         runMetrics.longestAirSeconds = Math.max(runMetrics.longestAirSeconds, Number(detail.time) || 0);
+        runMetrics.mostJumpTurns = Math.max(runMetrics.mostJumpTurns, Math.abs(Number(detail.spin) || 0) / 360);
       });
       window.addEventListener("gsa-game-trail", (event) => {
         if (!runStarted) return;
@@ -100,6 +106,9 @@
         const elapsedSeconds = Math.max(0, (now - metricLast) / 1000);
         metricLast = now;
         if (document.hidden || recordPaused || window.__game?.bigMap?.isOpen) return;
+        const gameState = window.__game?.state || "";
+        if (runStarted && gameState === "lift" && previousGameState !== "lift") runMetrics.mostLiftRides++;
+        previousGameState = gameState;
         const dt = Math.min(elapsedSeconds, 1);
         runMetrics.longestPlayedSeconds += dt;
         runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
@@ -119,29 +128,40 @@
         }
         checkForRecord();
       }, 250);
-      fetch("/api/playable/stats?period=all", { cache: "no-store" })
-        .then((response) => {
-          if (!response.ok) throw new Error(`Record baseline request failed: ${response.status}`);
-          return response.json();
-        })
-        .then((stats) => {
+      Promise.all(["all", "month", "day"].map(async (period) => {
+        const response = await fetch(`/api/playable/stats?period=${period}`, { cache: "no-store" });
+        if (!response.ok) throw new Error(`Record baseline request failed: ${response.status}`);
+        return [period, await response.json()];
+      }))
+        .then((entries) => {
+          const statsByPeriod = Object.fromEntries(entries);
           recordBaselines = Object.fromEntries(recordDefinitions.map((definition) => {
-            const leaderboardValue = Number(stats.fun?.[definition.record]?.[definition.metric] || 0);
-            const namedValue = Number(stats.records?.[definition.metric]?.value || 0);
-            return [definition.metric, Math.max(leaderboardValue, namedValue)];
+            return [definition.metric, Object.fromEntries(["all", "month", "day"].map((period) => {
+              const stats = statsByPeriod[period];
+              const leaderboardValue = Number(stats.fun?.[definition.record]?.[definition.metric] || 0);
+              const namedValue = Number(stats.records?.[definition.metric]?.value || 0);
+              return [period, Math.max(leaderboardValue, namedValue)];
+            }))];
           }));
         })
         .catch(() => {});
       function checkForRecord() {
         if (!recordBaselines || recordPaused || !runStarted) return;
-        const reached = recordDefinitions.find((definition) =>
-          !checkedRecords.has(definition.metric)
-          && runMetrics[definition.metric] > 0
-          && runMetrics[definition.metric] > (recordBaselines[definition.metric] || 0)
-        );
+        let reached = null;
+        let reachedPeriod = "";
+        for (const definition of recordDefinitions) {
+          if (checkedRecords.has(definition.metric) || runMetrics[definition.metric] <= 0) continue;
+          reachedPeriod = ["day", "month", "all"].find((period) =>
+            runMetrics[definition.metric] > (recordBaselines[definition.metric]?.[period] || 0)
+          ) || "";
+          if (reachedPeriod) {
+            reached = definition;
+            break;
+          }
+        }
         if (!reached) return;
         checkedRecords.add(reached.metric);
-        pendingRecord = reached;
+        pendingRecord = { ...reached, period: reachedPeriod };
         recordPaused = true;
         recordMapWasOpen = Boolean(window.__game?.bigMap?.isOpen);
         if (window.__game?.bigMap) window.__game.bigMap.isOpen = true;
@@ -149,7 +169,8 @@
         movingForward = false;
         running = false;
         const dialog = document.getElementById("record-dialog");
-        document.getElementById("record-title").textContent = `New ${reached.label} record!`;
+        const periodLabel = reachedPeriod === "all" ? "all-time" : reachedPeriod === "month" ? "monthly" : "daily";
+        document.getElementById("record-title").textContent = `New ${periodLabel} ${reached.label} record!`;
         document.getElementById("record-copy").textContent =
           `${reached.format(runMetrics[reached.metric])} at ${document.querySelector("#title .where")?.textContent || "this mountain"}. Add your rider name to the record.`;
         document.getElementById("record-status").textContent = "";
@@ -160,6 +181,7 @@
         dialog.querySelector("input").focus();
         gtag("event", "playable_record_reached", {
           metric: reached.metric,
+          record_period: reachedPeriod,
           world_id: new URLSearchParams(location.search).get("world") || "",
         });
       }
@@ -201,10 +223,13 @@
           mostVerticalDropMeters: 0,
           highestAltitudeMeters: 0,
           longestAirSeconds: 0,
+          mostJumpTurns: 0,
+          mostLiftRides: 0,
           crashCount: 0,
         };
         skiedTrails.clear();
         previousAltitude = null;
+        previousGameState = "";
         metricLast = performance.now();
         runStarted = true;
         checkedRecords.clear();
@@ -271,6 +296,7 @@
               try { localStorage.setItem("gsa-playable-username", cleanUsername); } catch (_) {}
               gtag("event", "playable_record_saved", {
                 metric: pendingRecord.metric,
+                record_periods: Array.isArray(result.periods) ? result.periods.join(",") : pendingRecord.period,
                 world_id: new URLSearchParams(location.search).get("world") || "",
               });
             }

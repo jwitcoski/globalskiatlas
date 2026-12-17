@@ -141,29 +141,30 @@ async function recordRun(body, now = new Date()) {
     mostVerticalDropMeters: Math.max(0, Math.min(100000, Number(metrics.mostVerticalDropMeters) || 0)),
     highestAltitudeMeters: Math.max(0, Math.min(10000, Number(metrics.highestAltitudeMeters) || 0)),
     longestAirSeconds: Math.max(0, Math.min(300, Number(metrics.longestAirSeconds) || 0)),
+    mostJumpTurns: Math.max(0, Math.min(100, Number(metrics.mostJumpTurns) || 0)),
+    mostLiftRides: Math.max(0, Math.min(10000, Number(metrics.mostLiftRides) || 0)),
     crashCount: Math.max(0, Math.min(10000, Number(metrics.crashCount) || 0)),
   };
-  const key = { pk: 'FUN', sk: `WORLD#${worldId}` };
-  const found = await client.send(new GetCommand({ TableName: tableName, Key: key }));
-  const prior = found.Item || {};
-  await client.send(new PutCommand({
-    TableName: tableName,
-    Item: {
-      ...key,
-      worldId,
-      topSpeedKph: Math.max(Number(prior.topSpeedKph || 0), run.topSpeedKph),
-      largestJumpMeters: Math.max(Number(prior.largestJumpMeters || 0), run.largestJumpMeters),
-      walkedMeters: Math.max(Number(prior.walkedMeters || 0), run.walkedMeters),
-      longestPlayedSeconds: Math.max(Number(prior.longestPlayedSeconds || 0), run.longestPlayedSeconds),
-      mostTrailsSkied: Math.max(Number(prior.mostTrailsSkied || 0), run.mostTrailsSkied),
-      longestDistanceMeters: Math.max(Number(prior.longestDistanceMeters || 0), run.longestDistanceMeters),
-      mostVerticalDropMeters: Math.max(Number(prior.mostVerticalDropMeters || 0), run.mostVerticalDropMeters),
-      highestAltitudeMeters: Math.max(Number(prior.highestAltitudeMeters || 0), run.highestAltitudeMeters),
-      longestAirSeconds: Math.max(Number(prior.longestAirSeconds || 0), run.longestAirSeconds),
-      crashCount: Math.max(Number(prior.crashCount || 0), run.crashCount),
-      updatedAt: now.toISOString(),
-    },
-  }));
+  const keys = [
+    { pk: 'FUN', sk: `WORLD#${worldId}` },
+    { pk: 'FUN', sk: `DAY#${day(now)}#${worldId}` },
+    { pk: 'FUN', sk: `MONTH#${month(now)}#${worldId}` },
+  ];
+  for (const key of keys) {
+    const found = await client.send(new GetCommand({ TableName: tableName, Key: key }));
+    const prior = found.Item || {};
+    await client.send(new PutCommand({
+      TableName: tableName,
+      Item: {
+        ...key,
+        worldId,
+        ...Object.fromEntries(Object.keys(run).map((metric) => [
+          metric, Math.max(Number(prior[metric] || 0), run[metric]),
+        ])),
+        updatedAt: now.toISOString(),
+      },
+    }));
+  }
   if (body.username && body.metric) return recordAchievement(body, now);
   return { status: 204, body: null };
 }
@@ -183,6 +184,8 @@ async function recordAchievement(body, now = new Date()) {
     mostVerticalDropMeters: 100000,
     highestAltitudeMeters: 10000,
     longestAirSeconds: 300,
+    mostJumpTurns: 100,
+    mostLiftRides: 10000,
   };
   if (!worldId || !sessionId || !username || !Object.hasOwn(limits, metric)) {
     return { status: 400, body: { ok: false, error: 'Invalid achievement' } };
@@ -190,30 +193,31 @@ async function recordAchievement(body, now = new Date()) {
   const value = Math.max(0, Math.min(limits[metric], Number(body.metrics?.[metric]) || 0));
   if (!value) return { status: 400, body: { ok: false, error: 'Invalid achievement value' } };
   const record = { worldId, sessionId, username, metric, value, recordedAt: now.toISOString() };
-  const leaderboard = (await queryItems('FUN')).reduce((best, row) => {
-    const rowValue = Number(row[metric] || 0);
-    return !best || rowValue > best.value ? { worldId: row.worldId, metric, value: rowValue } : best;
-  }, null);
-  if (leaderboard && value < leaderboard.value) {
-    return { status: 409, body: { ok: false, conflict: true, record: leaderboard } };
+  const prefixes = { all: 'WORLD#', day: `DAY#${day(now)}#`, month: `MONTH#${month(now)}#` };
+  const saved = [];
+  for (const period of ['all', 'month', 'day']) {
+    const leaderboard = (await queryItems('FUN', prefixes[period])).reduce((best, row) => {
+      const rowValue = Number(row[metric] || 0);
+      return !best || rowValue > best.value ? { worldId: row.worldId, metric, value: rowValue } : best;
+    }, null);
+    if (leaderboard && value < leaderboard.value) continue;
+    const sk = period === 'all' ? `METRIC#${metric}` : `${period === 'day' ? 'DAY#' + day(now) : 'MONTH#' + month(now)}#METRIC#${metric}`;
+    try {
+      await client.send(new PutCommand({
+        TableName: tableName,
+        Item: { pk: 'RECORD', sk, ...record, period },
+        ConditionExpression: 'attribute_not_exists(#value) OR #value < :value',
+        ExpressionAttributeNames: { '#value': 'value' },
+        ExpressionAttributeValues: { ':value': value },
+      }));
+      saved.push(period);
+    } catch (error) {
+      if (error?.name !== 'ConditionalCheckFailedException') throw error;
+    }
   }
-  try {
-    await client.send(new PutCommand({
-      TableName: tableName,
-      Item: { pk: 'RECORD', sk: `METRIC#${metric}`, ...record },
-      ConditionExpression: 'attribute_not_exists(#value) OR #value < :value',
-      ExpressionAttributeNames: { '#value': 'value' },
-      ExpressionAttributeValues: { ':value': value },
-    }));
-    return { status: 200, body: { ok: true, record } };
-  } catch (error) {
-    if (error?.name !== 'ConditionalCheckFailedException') throw error;
-    const found = await client.send(new GetCommand({
-      TableName: tableName,
-      Key: { pk: 'RECORD', sk: `METRIC#${metric}` },
-    }));
-    return { status: 409, body: { ok: false, conflict: true, record: found.Item || null } };
-  }
+  return saved.length
+    ? { status: 200, body: { ok: true, record, periods: saved } }
+    : { status: 409, body: { ok: false, conflict: true, record: null } };
 }
 
 async function queryItems(pk, skPrefix) {
@@ -252,7 +256,10 @@ async function getStats(period, now = new Date()) {
     if (Number(item.expiresAt || 0) <= nowSeconds) continue;
     if (item.worldId) playing[item.worldId] = (playing[item.worldId] || 0) + 1;
   }
-  const funRows = (await queryItems('FUN')).map((item) => ({
+  const funPrefix = safePeriod === 'all' ? 'WORLD#'
+    : safePeriod === 'day' ? `DAY#${day(now)}#`
+    : `MONTH#${month(now)}#`;
+  const funRows = (await queryItems('FUN', funPrefix)).map((item) => ({
     worldId: item.worldId,
     topSpeedKph: Number(item.topSpeedKph || 0),
     largestJumpMeters: Number(item.largestJumpMeters || 0),
@@ -263,6 +270,8 @@ async function getStats(period, now = new Date()) {
     mostVerticalDropMeters: Number(item.mostVerticalDropMeters || 0),
     highestAltitudeMeters: Number(item.highestAltitudeMeters || 0),
     longestAirSeconds: Number(item.longestAirSeconds || 0),
+    mostJumpTurns: Number(item.mostJumpTurns || 0),
+    mostLiftRides: Number(item.mostLiftRides || 0),
     crashCount: Number(item.crashCount || 0),
   }));
   const fastest = funRows.reduce((best, row) => row.topSpeedKph > (best?.topSpeedKph || 0) ? row : best, null);
@@ -274,9 +283,14 @@ async function getStats(period, now = new Date()) {
   const mostVertical = funRows.reduce((best, row) => row.mostVerticalDropMeters > (best?.mostVerticalDropMeters || 0) ? row : best, null);
   const highestAltitude = funRows.reduce((best, row) => row.highestAltitudeMeters > (best?.highestAltitudeMeters || 0) ? row : best, null);
   const longestAir = funRows.reduce((best, row) => row.longestAirSeconds > (best?.longestAirSeconds || 0) ? row : best, null);
+  const mostJumpTurns = funRows.reduce((best, row) => row.mostJumpTurns > (best?.mostJumpTurns || 0) ? row : best, null);
+  const mostLiftRides = funRows.reduce((best, row) => row.mostLiftRides > (best?.mostLiftRides || 0) ? row : best, null);
   const mostCrashes = funRows.reduce((best, row) => row.crashCount > (best?.crashCount || 0) ? row : best, null);
   const records = {};
-  for (const item of await queryItems('RECORD')) {
+  const recordPrefix = safePeriod === 'all' ? 'METRIC#'
+    : safePeriod === 'day' ? `DAY#${day(now)}#METRIC#`
+    : `MONTH#${month(now)}#METRIC#`;
+  for (const item of await queryItems('RECORD', recordPrefix)) {
     if (item.metric) records[item.metric] = {
       worldId: item.worldId,
       username: item.username,
@@ -303,6 +317,8 @@ async function getStats(period, now = new Date()) {
         mostVertical: mostVertical ? { worldId: mostVertical.worldId, mostVerticalDropMeters: mostVertical.mostVerticalDropMeters } : null,
         highestAltitude: highestAltitude ? { worldId: highestAltitude.worldId, highestAltitudeMeters: highestAltitude.highestAltitudeMeters } : null,
         longestAir: longestAir ? { worldId: longestAir.worldId, longestAirSeconds: longestAir.longestAirSeconds } : null,
+        mostJumpTurns: mostJumpTurns ? { worldId: mostJumpTurns.worldId, mostJumpTurns: mostJumpTurns.mostJumpTurns } : null,
+        mostLiftRides: mostLiftRides ? { worldId: mostLiftRides.worldId, mostLiftRides: mostLiftRides.mostLiftRides } : null,
         mostCrashes: mostCrashes ? { worldId: mostCrashes.worldId, crashCount: mostCrashes.crashCount } : null,
       },
       records,

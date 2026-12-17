@@ -88,6 +88,7 @@
       #fun-stats button { min-width: 44px; min-height: 44px; border: 2px solid var(--ink); border-radius: 7px; background: #fff; color: var(--ink); font: 18px "Patrick Hand SC", cursive; cursor: pointer; }
       #fun-stats b { display: block; font-size: 18px; line-height: 1; }
       #fun-stats small { display: block; margin-top: 3px; font-size: 12px; line-height: 1.05; }
+      #fun-stats .record-holder { display: block; overflow: hidden; margin-top: 2px; color: #0f766e; font: 700 11px/1.1 system-ui, Roboto, sans-serif; text-overflow: ellipsis; white-space: nowrap; }
       #list { margin: 8px 0 0; padding: 0; list-style: none; max-height: 40vh; overflow: auto; }
       #list li { display: flex; align-items: flex-start; gap: 4px; }
       #list li button { display: block; flex: 1; text-align: left; border: 0; background: none; padding: 5px 6px; border-radius: 6px; font: 18px "Patrick Hand", cursive; color: var(--ink); cursor: pointer; }
@@ -154,9 +155,9 @@
       </div>
       <div id="fun-stats" aria-label="Fun resort records">
         <button type="button" id="fun-prev" aria-label="Previous fun records">‹</button>
-        <div><b id="fun-stat-1">—</b><small id="fun-label-1">Fastest</small></div>
-        <div><b id="fun-stat-2">—</b><small id="fun-label-2">Biggest jump</small></div>
-        <div><b id="fun-stat-3">—</b><small id="fun-label-3">Most walked</small></div>
+        <div><b id="fun-stat-1">—</b><span class="record-holder"></span><small id="fun-label-1">Fastest</small></div>
+        <div><b id="fun-stat-2">—</b><span class="record-holder"></span><small id="fun-label-2">Biggest jump</small></div>
+        <div><b id="fun-stat-3">—</b><span class="record-holder"></span><small id="fun-label-3">Most walked</small></div>
         <button type="button" id="fun-next" aria-label="Next fun records">›</button>
       </div>
       <ul id="list"></ul>
@@ -393,6 +394,7 @@
         let activity = { resorts: [], playingNow: 0 };
         let activityPeriod = "all";
         let funIndex = 0;
+        const funStatCount = 12;
 
         function select(w, fly = true) {
           selected = w;
@@ -495,6 +497,8 @@
             { metric: "mostVerticalDropMeters", value: fun.mostVertical ? `${Math.round(fun.mostVertical.mostVerticalDropMeters)} m` : "—", label: "Most vertical", row: fun.mostVertical },
             { metric: "highestAltitudeMeters", value: fun.highestAltitude ? `${Math.round(fun.highestAltitude.highestAltitudeMeters)} m` : "—", label: "Highest reached", row: fun.highestAltitude },
             { metric: "longestAirSeconds", value: fun.longestAir ? `${fun.longestAir.longestAirSeconds.toFixed(1)} sec` : "—", label: "Longest air", row: fun.longestAir },
+            { metric: "mostJumpTurns", value: fun.mostJumpTurns ? `${fun.mostJumpTurns.mostJumpTurns.toFixed(1)} turns` : "—", label: "Most jump turns", row: fun.mostJumpTurns },
+            { metric: "mostLiftRides", value: fun.mostLiftRides ? `${fun.mostLiftRides.mostLiftRides} rides` : "—", label: "Most lift rides", row: fun.mostLiftRides },
             { metric: "crashCount", value: fun.mostCrashes ? `${fun.mostCrashes.crashCount} crashes` : "—", label: "Most crashes", row: fun.mostCrashes },
           ];
           for (let i = 0; i < 3; i++) {
@@ -505,6 +509,7 @@
             const mountain = worldId ? byKey.get(worldId)?.name || worldId : "";
             const detail = holder && mountain ? `${holder.username} · ${mountain}` : mountain;
             stat.textContent = record.value;
+            stat.parentElement.querySelector(".record-holder").textContent = holder?.username || "";
             $(`fun-label-${i + 1}`).textContent = record.label;
             stat.parentElement.title = detail;
             stat.parentElement.setAttribute("aria-label", detail
@@ -538,7 +543,7 @@
           activityPeriod = period;
           $("activity-status").textContent = "Loading activity…";
           try {
-            const periodParam = period === "now" ? "all" : period;
+            const periodParam = period === "now" ? "day" : period;
             const response = await fetch(`/api/playable/stats?period=${encodeURIComponent(periodParam)}`, { cache: "no-store" });
             if (!response.ok) throw new Error(`Stats request failed: ${response.status}`);
             activity = await response.json();
@@ -615,15 +620,15 @@
         }
         $("search").addEventListener("input", (e) => renderList(e.target.value));
         $("fun-prev").addEventListener("click", () => {
-          funIndex = (funIndex + 7) % 10;
+          funIndex = (funIndex + funStatCount - 3) % funStatCount;
           renderFunStats();
         });
         $("fun-next").addEventListener("click", () => {
-          funIndex = (funIndex + 1) % 10;
+          funIndex = (funIndex + 1) % funStatCount;
           renderFunStats();
         });
         window.setInterval(() => {
-          funIndex = (funIndex + 1) % 10;
+          funIndex = (funIndex + 1) % funStatCount;
           renderFunStats();
         }, 8000);
         loadActivity("all");
