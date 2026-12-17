@@ -3,6 +3,15 @@ const fs = require("fs");
 const vm = require("vm");
 
 const source = fs.readFileSync("scripts/adsense.js", "utf8");
+const playable = fs.readFileSync("playable/play.html", "utf8");
+assert.ok(playable.includes('const sponsorBreakSeconds = 5 * 60;'));
+assert.ok(playable.includes('const sponsorIdleSeconds = 30;'));
+assert.ok(playable.includes('showSponsorBreak("idle");'));
+assert.ok(playable.includes('if (document.hidden || recordPaused || sponsorPaused || window.__game?.bigMap?.isOpen) return;'));
+assert.ok(playable.includes('sponsorMapWasOpen = Boolean(window.__game?.bigMap?.isOpen);'));
+assert.ok(playable.includes('window.__game.bigMap.isOpen = true;'));
+assert.ok(playable.includes('id="sponsor-break-close">Close ad and keep riding</button>'));
+assert.ok(playable.includes('data-gsa-ad="playable"'));
 const appended = [];
 const document = {
   readyState: "complete",

@@ -57,8 +57,14 @@
       let previousGameState = "";
       let recordPaused = false;
       let recordMapWasOpen = false;
+      let sponsorPaused = false;
+      let sponsorMapWasOpen = false;
+      let activeRidingSeconds = 0;
+      let lastRidingInteraction = performance.now();
       let recordBaselines = null;
       let pendingRecord = null;
+      const sponsorBreakSeconds = 5 * 60;
+      const sponsorIdleSeconds = 30;
       const checkedRecords = new Set();
       const recordDefinitions = [
         { metric: "topSpeedKph", record: "fastest", label: "fastest speed", format: (value) => `${Math.round(value)} km/h` },
@@ -77,8 +83,12 @@
       let previousAltitude = null;
       const heldKeys = new Set();
       window.addEventListener("keydown", (e) => {
+        lastRidingInteraction = performance.now();
         heldKeys.add(e.code);
         if (e.code === "KeyF" && !e.repeat) walking = !walking;
+      });
+      window.addEventListener("pointerdown", () => {
+        lastRidingInteraction = performance.now();
       });
       window.addEventListener("keyup", (e) => heldKeys.delete(e.code));
       window.addEventListener("blur", () => heldKeys.clear());
@@ -105,7 +115,11 @@
         const now = performance.now();
         const elapsedSeconds = Math.max(0, (now - metricLast) / 1000);
         metricLast = now;
-        if (document.hidden || recordPaused || window.__game?.bigMap?.isOpen) return;
+        if (document.hidden || recordPaused || sponsorPaused || window.__game?.bigMap?.isOpen) return;
+        if (runStarted && (now - lastRidingInteraction) / 1000 >= sponsorIdleSeconds) {
+          showSponsorBreak("idle");
+          return;
+        }
         const gameState = window.__game?.state || "";
         if (runStarted && gameState === "lift" && previousGameState !== "lift") runMetrics.mostLiftRides++;
         previousGameState = gameState;
@@ -125,6 +139,10 @@
         running = heldKeys.has("ShiftLeft") || heldKeys.has("ShiftRight");
         if (walking && (movingForward || running)) {
           runMetrics.walkedMeters += Math.max(0, speed) * dt / 3.6;
+        }
+        activeRidingSeconds += dt;
+        if (activeRidingSeconds >= sponsorBreakSeconds) {
+          if (showSponsorBreak("interval")) activeRidingSeconds = 0;
         }
         checkForRecord();
       }, 250);
@@ -146,7 +164,7 @@
         })
         .catch(() => {});
       function checkForRecord() {
-        if (!recordBaselines || recordPaused || !runStarted) return;
+        if (!recordBaselines || recordPaused || sponsorPaused || !runStarted) return;
         let reached = null;
         let reachedPeriod = "";
         for (const definition of recordDefinitions) {
@@ -194,6 +212,49 @@
         metricLast = performance.now();
         previousAltitude = null;
       }
+      function showSponsorBreak(trigger) {
+        if (!runStarted || sponsorPaused || document.getElementById("record-dialog")?.open) return false;
+        if (!document.getElementById("lift-verification")?.hidden) return false;
+        sponsorPaused = true;
+        sponsorMapWasOpen = Boolean(window.__game?.bigMap?.isOpen);
+        if (window.__game?.bigMap) window.__game.bigMap.isOpen = true;
+        heldKeys.clear();
+        movingForward = false;
+        running = false;
+        const dialog = document.getElementById("sponsor-break");
+        const ad = dialog.querySelector(".gsa-ad");
+        dialog.showModal();
+        if (window.gsaAds && ad.dataset.gsaAdRequested === "true") {
+          delete ad.dataset.gsaAdMounted;
+          delete ad.dataset.gsaAdRequested;
+          window.gsaAds.render(ad);
+        } else if (!document.querySelector("script[data-gsa-playable-ads]")) {
+          const script = document.createElement("script");
+          script.dataset.gsaPlayableAds = "true";
+          script.src = "../scripts/adsense.js";
+          document.body.appendChild(script);
+        }
+        gtag("event", "playable_sponsor_view", {
+          world_id: new URLSearchParams(location.search).get("world") || "",
+          sponsor_trigger: trigger || "interval",
+        });
+        return true;
+      }
+      function resumeAfterSponsor() {
+        const dialog = document.getElementById("sponsor-break");
+        if (dialog?.open) dialog.close();
+        sponsorPaused = false;
+        if (window.__game?.bigMap) window.__game.bigMap.isOpen = sponsorMapWasOpen;
+        heldKeys.clear();
+        movingForward = false;
+        running = false;
+        metricLast = performance.now();
+        previousAltitude = null;
+        lastRidingInteraction = performance.now();
+        gtag("event", "playable_sponsor_close", {
+          world_id: new URLSearchParams(location.search).get("world") || "",
+        });
+      }
       function sendRunMetrics() {
         if (!runStarted) return;
         const world = new URLSearchParams(location.search).get("world") || "";
@@ -231,6 +292,7 @@
         previousAltitude = null;
         previousGameState = "";
         metricLast = performance.now();
+        lastRidingInteraction = performance.now();
         runStarted = true;
         checkedRecords.clear();
         playableActivity("start");
@@ -248,6 +310,8 @@
       }, 60000);
       document.addEventListener("DOMContentLoaded", () => {
         const dialog = document.getElementById("record-dialog");
+        const sponsorDialog = document.getElementById("sponsor-break");
+        const sponsorClose = document.getElementById("sponsor-break-close");
         const form = dialog.querySelector("form");
         const username = document.getElementById("record-username");
         const submit = form.querySelector("button[type=submit]");
@@ -259,6 +323,11 @@
         dialog.addEventListener("cancel", (event) => {
           event.preventDefault();
           resumeAfterRecord();
+        });
+        sponsorClose.addEventListener("click", resumeAfterSponsor);
+        sponsorDialog.addEventListener("cancel", (event) => {
+          event.preventDefault();
+          resumeAfterSponsor();
         });
         form.addEventListener("submit", async (event) => {
           event.preventDefault();
@@ -324,6 +393,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&family=Patrick+Hand&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="../css/ads.css" />
     <script>
       (function () {
         const params = new URLSearchParams(location.search);
@@ -387,6 +457,13 @@
       #record-dialog button[type="submit"] { background: var(--accent); }
       #record-dialog button:focus-visible, #record-dialog input:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
       #record-dialog #record-status { min-height: 24px; margin: 10px 0 0; color: #0f766e; font-weight: 700; }
+      #sponsor-break { width: min(520px, calc(100% - 24px)); max-height: calc(100vh - 24px); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; overflow: auto; }
+      #sponsor-break::backdrop { background: rgba(10,28,45,.72); }
+      #sponsor-break h2 { margin: 0 0 8px; color: #1a4d8c; font-size: 26px; line-height: 1.1; }
+      #sponsor-break p { margin: 0 0 14px; line-height: 1.4; }
+      #sponsor-break .gsa-ad--sponsor { min-height: 250px; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+      #sponsor-break-close { width: 100%; min-height: 52px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 800 17px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #sponsor-break-close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
         #touch { display: block; }
@@ -476,6 +553,12 @@
         </div>
         <p id="record-status" role="status" aria-live="polite"></p>
       </form>
+    </dialog>
+    <dialog id="sponsor-break" aria-labelledby="sponsor-break-title" aria-describedby="sponsor-break-copy">
+      <h2 id="sponsor-break-title">Thanks for shredding the gnar!</h2>
+      <p id="sponsor-break-copy">Thanks for riding with Global Ski Atlas. To keep the game free, here's a message from our sponsor.</p>
+      <aside class="gsa-ad gsa-ad--sponsor" data-gsa-ad="playable" aria-label="Advertisement" hidden></aside>
+      <button type="button" id="sponsor-break-close">Close ad and keep riding</button>
     </dialog>
     <p id="play-data-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
