@@ -495,7 +495,7 @@
             { metric: "mostVerticalDropMeters", value: fun.mostVertical ? `${Math.round(fun.mostVertical.mostVerticalDropMeters)} m` : "—", label: "Most vertical", row: fun.mostVertical },
             { metric: "highestAltitudeMeters", value: fun.highestAltitude ? `${Math.round(fun.highestAltitude.highestAltitudeMeters)} m` : "—", label: "Highest reached", row: fun.highestAltitude },
             { metric: "longestAirSeconds", value: fun.longestAir ? `${fun.longestAir.longestAirSeconds.toFixed(1)} sec` : "—", label: "Longest air", row: fun.longestAir },
-            { value: fun.mostCrashes ? `${fun.mostCrashes.crashCount} crashes` : "—", label: "Most crashes", row: fun.mostCrashes },
+            { metric: "crashCount", value: fun.mostCrashes ? `${fun.mostCrashes.crashCount} crashes` : "—", label: "Most crashes", row: fun.mostCrashes },
           ];
           for (let i = 0; i < 3; i++) {
             const record = records[(funIndex + i) % records.length];
