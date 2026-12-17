@@ -444,7 +444,8 @@
       #lift-verification .question-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
       #lift-verification .question-actions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 13px system-ui, Roboto, sans-serif; cursor: pointer; }
       #lift-verification .question-actions button.leave { background: #eef4f7; }
-      #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; pointer-events: none; }
+      #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; }
+      #play-data-credit a { color: inherit; }
       #lift-verification:focus { outline: none; }
       #record-dialog { width: min(420px, calc(100% - 24px)); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; }
       #record-dialog::backdrop { background: rgba(10,28,45,.64); }
@@ -466,6 +467,7 @@
       #sponsor-break-close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
       @media (pointer: coarse) {
         #game { touch-action: none; }
+        #play-data-credit { display: none; }
         #touch { display: block; }
         #touch .pad { position: absolute; bottom: 18px; display: grid; grid-template-columns: 64px 64px; gap: 10px; align-items: end; justify-items: center; pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
         #touch .left { left: 18px; }
@@ -484,6 +486,9 @@
         #hud .stats { top: auto; bottom: 18px; left: 230px; max-width: none; }
         #prompt { bottom: 92px; }
         #minimap { width: 120px; height: 120px; }
+      }
+      @media (max-width: 640px) {
+        #play-data-credit { display: none; }
       }
     </style>
   </head>
@@ -560,7 +565,7 @@
       <aside class="gsa-ad gsa-ad--sponsor" data-gsa-ad="playable" aria-label="Advertisement" hidden></aside>
       <button type="button" id="sponsor-break-close">Close ad and keep riding</button>
     </dialog>
-    <p id="play-data-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
+    <p id="play-data-credit">Elevation data: <a href="https://mapterhorn.com/" target="_blank" rel="noopener noreferrer">© Mapterhorn</a> · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <!-- Sidebar menu: icon rail on the left edge, with panels that open beside it. -->
     <nav id="menu" aria-label="Game menu">

@@ -5,8 +5,8 @@
     "url": "https://www.openstreetmap.org/copyright"
   },
   "dem": {
-    "provider": "Mapzen Skadi / AWS Terrain Tiles",
-    "url": "https://elevation-tiles-prod.s3.amazonaws.com/skadi",
-    "license_notes": "Public elevation tiles; see AWS Open Data Terrain Tiles registry"
+    "provider": "© Mapterhorn",
+    "url": "https://mapterhorn.com/",
+    "license_notes": "Elevation data from Mapterhorn"
   }
 }

@@ -14,13 +14,12 @@ If you use these vector layers, you must provide OSM attribution as required by 
 
 ## Elevation (DEM)
 
-Mapzen Skadi tiles (AWS Terrain Tiles / Mapzen elevation), SRTM-style 1 arc-second HGT.
+Elevation data is from © Mapterhorn (https://mapterhorn.com/).
 
 Source used by this repository's existing elevation stage:
 
-`https://elevation-tiles-prod.s3.amazonaws.com/skadi`
+`https://mapterhorn.com/`
 
-See also AWS Terrain Tiles terms: https://registry.opendata.aws/terrain-tiles/
 
 ## Affiliation
 

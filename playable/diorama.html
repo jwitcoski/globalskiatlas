@@ -53,6 +53,12 @@
     <link rel="modulepreload" crossorigin href="./assets/names-rQ4i12J3.js">
     <link rel="stylesheet" crossorigin href="./assets/names-Dptv4clm.css">
     <link rel="stylesheet" crossorigin href="./assets/diorama-Ba-ywn0B.css">
+    <style>
+      .dio-credit a { color: inherit; pointer-events: auto; }
+      @media (max-width: 560px), (pointer: coarse) {
+        .dio-credit { display: none; }
+      }
+    </style>
   </head>
   <body>
     <canvas id="game"></canvas>
@@ -106,7 +112,7 @@
     </section>
     <div id="cloud"></div>
 
-    <p class="dio-credit">DEM: AWS Terrain Tiles (Mapzen Skadi / SRTM) · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
+    <p class="dio-credit">Elevation data: <a href="https://mapterhorn.com/" target="_blank" rel="noopener noreferrer">© Mapterhorn</a> · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <div id="loading"><div class="env">⛰</div><div>Building the mountain</div></div>
     <script>
