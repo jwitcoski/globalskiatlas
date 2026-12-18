@@ -22,5 +22,13 @@ assert.ok(
   /if \(document\.hidden\) sendRunMetrics\(true\);/.test(play),
   "Hidden tabs must checkpoint metrics with keepalive",
 );
+assert.ok(
+  /runMetrics\.longestDistanceMeters \+= Math\.max\(0, speed\) \* dt \/ 3\.6;/.test(play),
+  "Distance must accumulate from actual speed, including coasting",
+);
+assert.ok(
+  !play.includes("if (!heldKeys.size &&"),
+  "Metrics must not stop accumulating when the rider releases every key",
+);
 
 console.log("playable-stats-writer-check: ok");

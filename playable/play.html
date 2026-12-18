@@ -66,7 +66,6 @@
       let pendingRecord = null;
       const sponsorBreakSeconds = 5 * 60;
       const sponsorIdleSeconds = 30;
-      const activeInputGraceSeconds = 1;
       const checkedRecords = new Set();
       const recordDefinitions = [
         { metric: "topSpeedKph", record: "fastest", label: "fastest speed", format: (value) => `${Math.round(value)} km/h` },
@@ -126,17 +125,13 @@
         const elapsedSeconds = Math.max(0, (now - metricLast) / 1000);
         metricLast = now;
         if (document.hidden || recordPaused || sponsorPaused || window.__game?.bigMap?.isOpen) return;
+        const gameState = window.__game?.state || "";
+        if (runStarted && gameState === "lift" && previousGameState !== "lift") runMetrics.mostLiftRides++;
+        previousGameState = gameState;
         if (runStarted && (now - lastRidingInteraction) / 1000 >= sponsorIdleSeconds) {
           showSponsorBreak("idle");
           return;
         }
-        if (!heldKeys.size && (now - lastRidingInteraction) / 1000 >= activeInputGraceSeconds) {
-          previousAltitude = null;
-          return;
-        }
-        const gameState = window.__game?.state || "";
-        if (runStarted && gameState === "lift" && previousGameState !== "lift") runMetrics.mostLiftRides++;
-        previousGameState = gameState;
         const dt = Math.min(elapsedSeconds, 1);
         runMetrics.longestPlayedSeconds += dt;
         runMetrics.mostTrailsSkied = Math.max(runMetrics.mostTrailsSkied, skiedTrails.size);
