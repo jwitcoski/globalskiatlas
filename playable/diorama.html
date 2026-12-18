@@ -53,6 +53,7 @@
     <link rel="modulepreload" crossorigin href="./assets/names-rQ4i12J3.js">
     <link rel="stylesheet" crossorigin href="./assets/names-Dptv4clm.css">
     <link rel="stylesheet" crossorigin href="./assets/diorama-Ba-ywn0B.css">
+    <link rel="stylesheet" href="../css/ads.css" />
     <style>
       .dio-credit a { color: inherit; pointer-events: auto; }
       #diorama-questions { position: fixed; z-index: 120; width: min(720px, calc(100% - 24px)); height: min(720px, calc(100vh - 24px)); padding: 0; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 6px 6px 0 rgba(35,48,58,.38); }
@@ -75,6 +76,16 @@
       .diorama-story-status { margin: 0; font-size: 17px; }
       .diorama-story-source { margin: 20px 0 0; font-family: system-ui, Roboto, sans-serif; font-size: 14px; }
       #open-ski-area-story { min-height: 44px; width: 100%; }
+      #support-diorama-site { width: min(520px, calc(100% - 24px)); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; overflow: auto; }
+      #support-diorama-site::backdrop { background: rgba(10,28,45,.72); }
+      #support-diorama-site h2 { margin: 0 40px 8px 0; color: #1a4d8c; font-size: 26px; line-height: 1.1; }
+      #support-diorama-site p { margin: 0 0 14px; line-height: 1.4; }
+      #support-diorama-site .close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 28px; cursor: pointer; }
+      #support-diorama-site .close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      #support-diorama-site .gsa-ad { min-height: 250px; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+      #support-diorama-close { width: 100%; min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 800 16px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #support-diorama-close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      #open-support-diorama { min-height: 44px; }
       @media (max-width: 560px), (pointer: coarse) {
         .dio-credit { display: none; }
       }
@@ -111,6 +122,7 @@
         <button id="home">Reset view</button>
         <button id="open-ski-area-story" type="button">Resort story</button>
         <button id="answer-ski-area" type="button">Answer questions about the ski area</button>
+        <button id="open-support-diorama" type="button" disabled>Support the site</button>
         <a href="./play.html">Ride it ▸</a>
         <a data-stay-link="diorama" href="#" hidden target="_blank" rel="noopener noreferrer sponsored">Find hotels nearby</a>
       </div>
@@ -152,6 +164,13 @@
         <p class="diorama-story-source" hidden><a target="_blank" rel="noopener noreferrer">Open the full wiki page</a></p>
       </div>
     </dialog>
+    <dialog id="support-diorama-site" aria-labelledby="support-diorama-title" aria-describedby="support-diorama-copy">
+      <button type="button" class="close" aria-label="Close support message">×</button>
+      <h2 id="support-diorama-title">Support Global Ski Atlas</h2>
+      <p id="support-diorama-copy">Advertising helps cover hosting, map data, and website maintenance. Viewing or clicking an ad is entirely optional.</p>
+      <aside class="gsa-ad gsa-ad--playable" data-gsa-ad="playable" data-gsa-ad-defer aria-label="Advertisement" hidden></aside>
+      <button type="button" id="support-diorama-close">Continue exploring</button>
+    </dialog>
     <script src="../wiki/js/showdown.min.js"></script>
     <script src="./diorama-wiki.js"></script>
     <script>
@@ -174,6 +193,43 @@
           dialog.close();
           frame.removeAttribute("src");
         });
+
+        const supportButton = document.getElementById("open-support-diorama");
+        const supportDialog = document.getElementById("support-diorama-site");
+        const supportAd = supportDialog.querySelector(".gsa-ad");
+        function openSupportDialog() {
+          if (!window.__diorama?.runMap) return;
+          supportDialog.showModal();
+          supportAd.hidden = false;
+          if (window.gsaAds) {
+            window.gsaAds.render(supportAd);
+          } else if (!document.querySelector("script[data-gsa-diorama-ads]")) {
+            const script = document.createElement("script");
+            script.dataset.gsaDioramaAds = "true";
+            script.src = "../scripts/adsense.js";
+            script.addEventListener("load", function () {
+              if (window.gsaAds && supportDialog.open) window.gsaAds.render(supportAd);
+            }, { once: true });
+            document.body.appendChild(script);
+          }
+          if (typeof gtag === "function") gtag("event", "diorama_support_open", { world_id: new URLSearchParams(location.search).get("world") || "" });
+        }
+        function closeSupportDialog() {
+          supportDialog.close();
+        }
+        supportButton.addEventListener("click", openSupportDialog);
+        supportDialog.querySelector(".close").addEventListener("click", closeSupportDialog);
+        document.getElementById("support-diorama-close").addEventListener("click", closeSupportDialog);
+        let supportReadinessChecks = 0;
+        const supportReadyTimer = window.setInterval(function () {
+          supportReadinessChecks += 1;
+          if (window.__diorama?.runMap) {
+            supportButton.disabled = false;
+            window.clearInterval(supportReadyTimer);
+          } else if (supportReadinessChecks >= 100) {
+            window.clearInterval(supportReadyTimer);
+          }
+        }, 100);
 
         const schemes = ["american", "european", "japanese"];
         const colors = {

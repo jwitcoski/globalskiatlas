@@ -48,6 +48,14 @@ const diorama = fs.readFileSync("playable/diorama.html", "utf8");
 assert.ok(diorama.includes('id="answer-ski-area"'));
 assert.ok(diorama.includes('questions: "all"'));
 assert.ok(diorama.includes('id="diorama-questions"'));
+assert.ok(diorama.includes('id="open-support-diorama"'));
+assert.ok(diorama.includes('data-gsa-ad="playable" data-gsa-ad-defer'));
+assert.ok(diorama.includes('if (!window.__diorama?.runMap) return;'));
+assert.ok(!diorama.includes("pagead2.googlesyndication.com/pagead/js/adsbygoogle.js"));
+const playableIndex = fs.readFileSync("playable/index.html", "utf8");
+assert.ok(playableIndex.includes('id="playable-support-open"'));
+assert.ok(playableIndex.includes('id="playable-support-ad" data-gsa-ad="playable" data-gsa-ad-defer'));
+assert.ok(playableIndex.includes("playable_support_open"));
 assert.ok(source.includes('container.hasAttribute("data-gsa-ad-defer")'));
 const appended = [];
 const document = {

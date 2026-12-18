@@ -123,6 +123,15 @@
       #game-feedback .suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
       #game-feedback .suggestions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 999px; background: #fff; color: var(--ink); padding: 4px 10px; font: 16px "Patrick Hand SC", cursive; cursor: pointer; }
       #game-feedback-submit { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 20px "Patrick Hand SC", cursive; cursor: pointer; }
+      #playable-support-open { width: 100%; min-height: 44px; margin: 2px 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 18px "Patrick Hand SC", cursive; cursor: pointer; }
+      #playable-support { width: min(520px, calc(100% - 24px)); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; overflow: auto; }
+      #playable-support::backdrop { background: rgba(10,28,45,.72); }
+      #playable-support h2 { margin: 0 40px 8px 0; color: #1a4d8c; font-size: 26px; line-height: 1.1; }
+      #playable-support p { margin: 0 0 14px; line-height: 1.4; }
+      #playable-support-close { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 28px; cursor: pointer; }
+      #playable-support .gsa-ad { min-height: 250px; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
+      #playable-support-continue { width: 100%; min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 800 16px system-ui, Roboto, sans-serif; cursor: pointer; }
+      #playable-support button:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
       @media (max-width: 640px) {
         #head { top: 12px; left: 10px; width: calc(100% - 20px); max-height: calc(100vh - 24px); overflow: auto; }
         #list { max-height: 28vh; }
@@ -138,6 +147,7 @@
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
       <button type="button" id="game-feedback-open">Suggest a feature or contact us</button>
+      <button type="button" id="playable-support-open">Support the site</button>
       <p id="count">Loading playable ski areas…</p>
       <div class="playable-unit-switch" role="group" aria-label="Measurement units">
         <button type="button" data-playable-unit="metric" aria-label="Metric measurements" aria-pressed="true">m / km</button>
@@ -205,6 +215,13 @@
         <textarea id="game-feedback-message" name="message" required placeholder="What would make the ski game better?"></textarea>
         <button id="game-feedback-submit" type="submit">Send feedback</button>
       </form>
+    </dialog>
+    <dialog id="playable-support" aria-labelledby="playable-support-title" aria-describedby="playable-support-copy">
+      <button type="button" id="playable-support-close" aria-label="Close support message">×</button>
+      <h2 id="playable-support-title">Support Global Ski Atlas</h2>
+      <p id="playable-support-copy">Advertising helps cover hosting, map data, and website maintenance. Viewing or clicking an ad is entirely optional.</p>
+      <aside class="gsa-ad gsa-ad--playable" id="playable-support-ad" data-gsa-ad="playable" data-gsa-ad-defer aria-label="Advertisement" hidden></aside>
+      <button type="button" id="playable-support-continue">Continue exploring</button>
     </dialog>
 
     <p id="credit"></p>
@@ -311,6 +328,24 @@
               topic: get("game-feedback-topic").value,
             });
           }
+        });
+      })();
+    </script>
+    <script>
+      (function () {
+        const dialog = document.getElementById("playable-support");
+        const ad = document.getElementById("playable-support-ad");
+        function open() {
+          dialog.showModal();
+          ad.hidden = false;
+          if (window.gsaAds) window.gsaAds.render(ad);
+          if (typeof gtag === "function") gtag("event", "playable_support_open", { surface: "playable-index" });
+        }
+        document.getElementById("playable-support-open").addEventListener("click", open);
+        document.getElementById("playable-support-close").addEventListener("click", () => dialog.close());
+        document.getElementById("playable-support-continue").addEventListener("click", () => dialog.close());
+        dialog.addEventListener("click", (event) => {
+          if (event.target === dialog) dialog.close();
         });
       })();
     </script>
@@ -642,6 +677,10 @@
         else if (worlds[0]) map.jumpTo({ center: [worlds[0].lon, worlds[0].lat], zoom: 5 });
         const ads = document.createElement("script");
         ads.src = "../scripts/adsense.js";
+        ads.addEventListener("load", () => {
+          const dialog = $("playable-support");
+          if (dialog?.open && window.gsaAds) window.gsaAds.render($("playable-support-ad"));
+        }, { once: true });
         document.body.appendChild(ads);
       }
     </script>
