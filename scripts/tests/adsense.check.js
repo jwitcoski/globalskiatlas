@@ -24,6 +24,17 @@ assert.ok(playable.includes('sessionStorage.getItem(leaveAloneKey) === "true"'))
 assert.ok(playable.includes('sessionStorage.setItem(leaveAloneKey, "true")'));
 assert.ok(playable.includes('closeVerificationAndShowAd()'));
 assert.ok(playable.includes('playable_lift_ad_view'));
+assert.ok(playable.includes('fetch("/api/resorts/facts?winterSportsId="'));
+assert.ok(playable.includes("button.classList.add(\"ai-selected\")"));
+assert.ok(playable.includes('resortFacts[currentField + "Source"]'));
+assert.ok(playable.includes("The highlighted answer is Muse Ember's current pick, based on web research."));
+assert.ok(playable.includes('Rate this essay from 1 to 10.'));
+assert.ok(playable.includes('function loadResortEssay(pageId)'));
+assert.ok(playable.includes('https://globalskiatlas.com/api/wiki/'));
+assert.ok(playable.includes('resortEssay && !answered.has("essay_rating") ? 0'));
+assert.ok(playable.includes('function showEssayFeedback()'));
+assert.ok(playable.includes('if (currentField === "essay_rating" && Number(answer) < 5)'));
+assert.ok(playable.includes('answer = "other: " + detail'));
 assert.ok(source.includes('container.hasAttribute("data-gsa-ad-defer")'));
 const appended = [];
 const document = {

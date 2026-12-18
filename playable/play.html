@@ -463,7 +463,7 @@
       #radio-stations button:focus-visible { outline: 3px solid var(--tab); outline-offset: 2px; }
       #radio-stations small { display: block; opacity: .68; font-size: 15px; }
       #menu .mi.world-map { min-width: 44px; min-height: 44px; }
-      #lift-verification { position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(390px, calc(100% - 24px)); padding: 18px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 5px 5px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; pointer-events: auto; }
+      #lift-verification { box-sizing: border-box; position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(390px, calc(100% - 24px)); max-height: calc(100vh - 36px); overflow-y: auto; padding: 18px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 5px 5px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; pointer-events: auto; }
       #lift-verification[hidden] { display: none; }
       #lift-verification .tab { color: var(--ink); margin-bottom: 10px; font-weight: 800; }
       #lift-verification h2 { margin: 0 28px 8px 0; font-size: 20px; line-height: 1.25; }
@@ -472,7 +472,11 @@
       #lift-verification .answers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
       #lift-verification .answers button { min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 15px system-ui, Roboto, sans-serif; cursor: pointer; }
       #lift-verification .close, #lift-verification .answers button { pointer-events: auto; }
-      #lift-verification .answers button.primary { background: var(--accent); }
+      #lift-verification .answers button.ai-selected { border-color: #0f766e; background: #dff3ee; box-shadow: 0 0 0 3px rgba(15, 118, 110, .22); }
+      #lift-verification .answers .ai-badge { display: block; margin-top: 2px; color: #0f766e; font-size: 10px; line-height: 1.1; text-transform: uppercase; }
+      #lift-verification .ai-selection { color: #0f766e; font-size: 13px; font-weight: 700; }
+      #lift-verification .essay { max-height: 150px; margin: 0 0 12px; padding: 10px; overflow: auto; border: 1px solid #23303a55; border-radius: 8px; background: #fff; color: var(--ink); font-size: 14px; white-space: pre-line; }
+      #lift-verification .answers.rating { grid-template-columns: repeat(5, minmax(0, 1fr)); }
       #lift-verification .other-answer { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 2px; }
       #lift-verification .other-answer[hidden] { display: none; }
       #lift-verification .other-answer input { min-width: 0; min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); padding: 8px 10px; font: 16px system-ui, Roboto, sans-serif; }
@@ -583,6 +587,8 @@
       <div class="tab">Global Ski Atlas</div>
       <h2 id="lift-verification-title"></h2>
       <p id="lift-verification-copy">Your answer helps verify ski-resort knowledge.</p>
+      <p id="lift-ai-selection" class="ai-selection" hidden>The highlighted answer is Muse Ember's current pick, based on web research. Confirm it or choose what you know.</p>
+      <div id="lift-essay" class="essay" hidden></div>
       <div class="answers" role="group" aria-label="Answer resort fact question">
         <button type="button" class="primary" data-answer="yes">Yes</button>
         <button type="button" data-answer="no">No</button>
@@ -798,6 +804,8 @@
         const card = document.getElementById("lift-verification");
         const title = document.getElementById("lift-verification-title");
         const copy = document.getElementById("lift-verification-copy");
+        const aiSelection = document.getElementById("lift-ai-selection");
+        const essay = document.getElementById("lift-essay");
         const thanks = card.querySelector(".thanks");
         const results = card.querySelector(".results");
         const answers = card.querySelector(".answers");
@@ -806,6 +814,10 @@
         let liftName = "";
         let rideId = "";
         let winterSportsId = "";
+        let resortFacts = null;
+        let resortEssay = "";
+        let resortDataReady = false;
+        let pendingLiftPrompt = null;
         let currentField = "night_skiing";
         const booleanFacts = [
           ["snowtubing", "snow tubing"],
@@ -835,6 +847,29 @@
           try { localStorage.setItem(answeredKey, JSON.stringify([...answered])); } catch (_) {}
         }
 
+        function essayText(content) {
+          const text = String(content || "")
+            .replace(/^#\s+[^\n]+\n*/i, "")
+            .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+            .replace(/[*_~`>#]/g, "")
+            .replace(/\n{3,}/g, "\n\n")
+            .trim();
+          return /^(add a description for this resort\.?)$/i.test(text) ? "" : text;
+        }
+
+        async function loadResortEssay(pageId) {
+          if (!pageId) return "";
+          const local = await fetch("/api/wiki/" + encodeURIComponent(pageId))
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .catch(function () { return null; });
+          const localEssay = essayText(local?.content);
+          if (localEssay) return localEssay;
+          const published = await fetch("https://globalskiatlas.com/api/wiki/" + encodeURIComponent(pageId))
+            .then(function (response) { return response.ok ? response.json() : null; })
+            .catch(function () { return null; });
+          return essayText(published?.content);
+        }
+
         fetch("./data/worlds.json")
           .then(function (response) { return response.ok ? response.json() : []; })
           .then(function (worlds) {
@@ -843,22 +878,60 @@
             return fetch("/api/wiki/index")
               .then(function (response) { return response.ok ? response.json() : null; })
               .then(function (index) {
-                const wanted = resortName.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+                const normalizeName = function (name) {
+                  return String(name || "").toLowerCase()
+                    .replace(/\b(ski area|ski resort|mountain resort|resort)\b/g, " ")
+                    .replace(/[^a-z0-9]+/g, " ").trim();
+                };
+                const wanted = normalizeName(resortName);
                 const page = (index?.pages || []).find(function (item) {
                   const names = [item.title, item.englishName].filter(Boolean);
                   return names.some(function (name) {
-                    return name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === wanted;
+                    return normalizeName(name) === wanted;
                   });
                 });
                 if (page?.winterSportsId) winterSportsId = String(page.winterSportsId);
+                const factsRequest = winterSportsId
+                  ? fetch("/api/resorts/facts?winterSportsId=" + encodeURIComponent(winterSportsId))
+                    .then(function (response) { return response.ok ? response.json() : null; })
+                  : Promise.resolve(null);
+                const essayRequest = loadResortEssay(page?.pageId);
+                return Promise.all([factsRequest, essayRequest]);
               })
-              .catch(function () {});
+              .then(function (data) {
+                resortFacts = data?.[0]?.resorts?.[0] || null;
+                resortEssay = data?.[1] || "";
+                resortDataReady = true;
+                applyAiSelection();
+                if (pendingLiftPrompt !== null) {
+                  const onLift = pendingLiftPrompt;
+                  pendingLiftPrompt = null;
+                  promptForLift(onLift);
+                }
+              })
+              .catch(function () {
+                resortDataReady = true;
+                if (pendingLiftPrompt !== null) {
+                  const onLift = pendingLiftPrompt;
+                  pendingLiftPrompt = null;
+                  promptForLift(onLift);
+                }
+              });
           })
-          .catch(function () {});
+          .catch(function () {
+            resortDataReady = true;
+            if (pendingLiftPrompt !== null) {
+              const onLift = pendingLiftPrompt;
+              pendingLiftPrompt = null;
+              promptForLift(onLift);
+            }
+          });
 
         function showVerificationResults(data) {
           results.replaceChildren();
           const entries = currentField === "passes"
+            ? Object.entries(data.answerCount || {})
+            : currentField === "essay_rating" || currentField === "essay_feedback"
             ? Object.entries(data.answerCount || {})
             : [["Yes", data.yesCount], ["No", data.noCount], ["I don't know", data.unknownCount]];
           entries.sort(function (a, b) {
@@ -875,11 +948,45 @@
           results.hidden = entries.length === 0;
         }
 
+        function applyAiSelection() {
+          aiSelection.hidden = true;
+          const selectedAnswers = new Set();
+          if (!resortFacts) return;
+          if (String(resortFacts[currentField + "Source"] || "").toLowerCase() !== "ai") return;
+          if (currentField === "passes") {
+            const passes = Array.isArray(resortFacts.passes) ? resortFacts.passes : [];
+            if (!passes.length) return;
+            passes.forEach(function (pass) {
+              const normalized = String(pass).toLowerCase();
+              const match = passNames.find(function (name) { return name.toLowerCase() === normalized; });
+              selectedAnswers.add(match || "other");
+            });
+          } else if (Object.prototype.hasOwnProperty.call(resortFacts, currentField)) {
+            if (resortFacts[currentField] === true || resortFacts[currentField] === "yes") selectedAnswers.add("yes");
+            else if (resortFacts[currentField] === false || resortFacts[currentField] === "no") selectedAnswers.add("no");
+          }
+          if (!selectedAnswers.size) return;
+          answers.querySelectorAll("[data-answer]").forEach(function (button) {
+            if (!selectedAnswers.has(button.dataset.answer)) return;
+            button.classList.add("ai-selected");
+            button.setAttribute("aria-label", button.textContent.trim() + " (Muse Ember's highlighted pick)");
+            const badge = document.createElement("span");
+            badge.className = "ai-badge";
+            badge.textContent = "Muse Ember pick";
+            button.appendChild(badge);
+          });
+          aiSelection.hidden = answers.querySelector(".ai-selected") === null;
+        }
+
         function promptForLift(onLift) {
           if (!card.hidden) return;
           try {
             if (sessionStorage.getItem(leaveAloneKey) === "true") return;
           } catch (_) {}
+          if (!resortDataReady) {
+            pendingLiftPrompt = onLift;
+            return;
+          }
           const prompt = document.getElementById("prompt");
           const text = prompt ? prompt.textContent.replace(/\s+/g, " ").trim() : "";
           if (!worldId || (!onLift && (!/ride/i.test(text) || !/up/i.test(text)))) return;
@@ -888,10 +995,11 @@
           rideId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
           let rideCount = 0;
           try { rideCount = Number(localStorage.getItem("gsa-lift-verification-count") || "0"); } catch (_) {}
-          const facts = booleanFacts.map(function (fact) { return fact[0]; }).concat(["passes"]);
+          const facts = resortEssay ? ["essay_rating"] : [];
+          facts.push(...booleanFacts.map(function (fact) { return fact[0]; }), "passes");
           const answered = getAnsweredFields();
           let factIndex = -1;
-          const startIndex = rideCount % facts.length;
+          const startIndex = resortEssay && !answered.has("essay_rating") ? 0 : rideCount % facts.length;
           for (let offset = 0; offset < facts.length; offset++) {
             const index = (startIndex + offset) % facts.length;
             if (!answered.has(facts[index])) {
@@ -902,19 +1010,22 @@
           if (factIndex < 0) return;
           try { localStorage.setItem("gsa-lift-verification-count", String(rideCount + 1)); } catch (_) {}
           answers.replaceChildren();
-          if (factIndex < booleanFacts.length) {
-            const fact = booleanFacts[factIndex];
+          answers.classList.remove("rating");
+          essay.hidden = true;
+          copy.textContent = "Your answer helps verify ski-resort knowledge.";
+          const selectedFact = facts[factIndex];
+          if (selectedFact !== "passes" && selectedFact !== "essay_rating") {
+            const fact = booleanFacts.find(function (item) { return item[0] === selectedFact; });
             currentField = fact[0];
             title.textContent = "Does " + resortName + " have " + fact[1] + "?";
-            [["yes", "Yes", "primary"], ["no", "No", ""], ["unknown", "I don't know", ""]].forEach(function (item) {
+            [["yes", "Yes"], ["no", "No"], ["unknown", "I don't know"]].forEach(function (item) {
               const button = document.createElement("button");
               button.type = "button";
               button.dataset.answer = item[0];
-              if (item[2]) button.className = item[2];
               button.textContent = item[1];
               answers.appendChild(button);
             });
-          } else {
+          } else if (selectedFact === "passes") {
             currentField = "passes";
             title.textContent = "Which megapass is accepted at " + resortName + "?";
             passNames.concat(["none", "other"]).forEach(function (passName) {
@@ -938,12 +1049,27 @@
             submit.dataset.answer = "__other_submit";
             other.append(input, submit);
             answers.appendChild(other);
+          } else {
+            currentField = "essay_rating";
+            title.textContent = "How good is Muse Ember's essay about " + resortName + "?";
+            essay.textContent = resortEssay;
+            essay.hidden = false;
+            copy.textContent = "Rate this essay from 1 to 10. Your score helps improve future resort writing.";
+            answers.classList.add("rating");
+            for (let rating = 1; rating <= 10; rating++) {
+              const button = document.createElement("button");
+              button.type = "button";
+              button.dataset.answer = String(rating);
+              button.textContent = String(rating);
+              answers.appendChild(button);
+            }
           }
           copy.hidden = false;
           thanks.hidden = true;
           results.hidden = true;
           results.replaceChildren();
           questionActions.hidden = false;
+          applyAiSelection();
           card.hidden = false;
           card.focus();
           if (typeof gtag === "function") {
@@ -953,6 +1079,62 @@
               field: currentField
             });
           }
+        }
+
+        function submitVerification(answer, field) {
+          let sessionId = "";
+          try { sessionId = sessionStorage.getItem("gsa-playable-session") || ""; } catch (_) {}
+          if (!sessionId) {
+            sessionId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
+            try { sessionStorage.setItem("gsa-playable-session", sessionId); } catch (_) {}
+          }
+          return fetch("/api/playable/verify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              worldId: worldId,
+              sessionId: sessionId,
+              rideId: rideId,
+              liftName: liftName,
+              winterSportsId: winterSportsId,
+              field: field,
+              answer: answer
+            }),
+            keepalive: true
+          });
+        }
+
+        function showEssayFeedback() {
+          currentField = "essay_feedback";
+          title.textContent = "What should Muse Ember fix?";
+          essay.hidden = false;
+          copy.textContent = "Choose the biggest issue with the essay.";
+          copy.hidden = false;
+          answers.classList.remove("rating");
+          answers.replaceChildren();
+          [["inaccurate", "Inaccurate"], ["ai_jargon", "AI jargon"], ["other", "Other"]].forEach(function (item) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.dataset.answer = item[0];
+            button.textContent = item[1];
+            answers.appendChild(button);
+          });
+          const other = document.createElement("div");
+          other.className = "other-answer";
+          other.hidden = true;
+          const input = document.createElement("input");
+          input.type = "text";
+          input.maxLength = 500;
+          input.placeholder = "What should change?";
+          input.setAttribute("aria-label", "Describe what should change");
+          const submit = document.createElement("button");
+          submit.type = "button";
+          submit.textContent = "Submit";
+          submit.dataset.answer = "__feedback_submit";
+          other.append(input, submit);
+          answers.appendChild(other);
+          questionActions.hidden = true;
+          card.focus();
         }
 
         function closeVerificationAndShowAd() {
@@ -990,6 +1172,8 @@
             });
           }
           copy.hidden = true;
+          aiSelection.hidden = true;
+          essay.hidden = true;
           answers.replaceChildren();
           questionActions.hidden = true;
           results.hidden = true;
@@ -1030,6 +1214,15 @@
               return;
             }
           }
+          if (answer === "__feedback_submit") {
+            const input = answers.querySelector(".other-answer input");
+            const detail = input.value.trim();
+            if (!detail) {
+              input.focus();
+              return;
+            }
+            answer = "other: " + detail;
+          }
           if (typeof gtag === "function") {
             gtag("event", "lift_verification_answer", {
               world_id: worldId,
@@ -1038,23 +1231,17 @@
               answer: answer
             });
           }
+          if (currentField === "essay_rating" && Number(answer) < 5) {
+            markAnsweredField("essay_rating");
+            submitVerification(answer, currentField)
+              .catch(function () {});
+            showEssayFeedback();
+            return;
+          }
           markAnsweredField(currentField);
-          let sessionId = "";
-          try { sessionId = sessionStorage.getItem("gsa-playable-session") || ""; } catch (_) {}
-          fetch("/api/playable/verify", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              worldId: worldId,
-              sessionId: sessionId,
-              rideId: rideId,
-              liftName: liftName,
-              winterSportsId: winterSportsId,
-              field: currentField,
-              answer: answer
-            }),
-            keepalive: true
-          }).then(function (response) { return response.ok ? response.json().catch(function () { return {}; }) : {}; })
+          aiSelection.hidden = true;
+          essay.hidden = true;
+          submitVerification(answer, currentField).then(function (response) { return response.ok ? response.json().catch(function () { return {}; }) : {}; })
             .then(function () {
               return fetch("/api/playable/verify?worldId=" + encodeURIComponent(worldId) + "&field=" + encodeURIComponent(currentField), { cache: "no-store" });
             })

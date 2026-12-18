@@ -53,10 +53,14 @@ async function recordVerification(body, now = new Date()) {
   const booleanFields = new Set(['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier']);
   const field = String(body.field || '');
   const answer = String(body.answer || '');
-  const validField = booleanFields.has(field) || field === 'passes';
+  const validField = booleanFields.has(field) || field === 'passes' || field === 'essay_rating' || field === 'essay_feedback';
   const validAnswer = booleanFields.has(field)
     ? ['yes', 'no', 'unknown'].includes(answer)
-    : field === 'passes' && (answer === 'none' || (answer.length >= 1 && answer.length <= 80));
+    : field === 'passes'
+      ? (answer === 'none' || (answer.length >= 1 && answer.length <= 80))
+      : field === 'essay_rating'
+        ? /^(?:[1-9]|10)$/.test(answer)
+        : field === 'essay_feedback' && (['inaccurate', 'ai_jargon'].includes(answer) || /^other: .{1,500}$/.test(answer));
   const liftName = String(body.liftName || body.lift_name || '').trim().slice(0, 160);
   const winterSportsId = /^[a-zA-Z0-9_-]{1,160}$/.test(String(body.winterSportsId || '').trim())
     ? String(body.winterSportsId).trim()
@@ -84,7 +88,7 @@ async function recordVerification(body, now = new Date()) {
   const verifyKey = { pk: 'VERIFY', sk: `WORLD#${worldId}#FIELD#${field}` };
   const foundVerify = await client.send(new GetCommand({ TableName: tableName, Key: verifyKey }));
   const verify = foundVerify.Item || { worldId, field, yesCount: 0, noCount: 0, unknownCount: 0 };
-  if (field === 'passes') {
+  if (field === 'passes' || field === 'essay_rating' || field === 'essay_feedback') {
     verify.answerCount = verify.answerCount || {};
     verify.answerCount[answer] = Number(verify.answerCount[answer] || 0) + 1;
   } else if (answer === 'yes') verify.yesCount = Number(verify.yesCount || 0) + 1;
@@ -103,7 +107,7 @@ async function recordVerification(body, now = new Date()) {
 async function getVerification(query) {
   const worldId = safeWorldId(query.worldId || query.world_id);
   const field = String(query.field || '');
-  const validFields = new Set(['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier', 'passes']);
+  const validFields = new Set(['snowtubing', 'ski_rentals', 'ski_instructors', 'night_skiing', 'terrain_park', 'nordic', 'childcare', 'snowmaking', 'glacier', 'passes', 'essay_rating', 'essay_feedback']);
   if (!worldId || !validFields.has(field)) {
     return { status: 400, body: { ok: false, error: 'Invalid verification query' } };
   }
