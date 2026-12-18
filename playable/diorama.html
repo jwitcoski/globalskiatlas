@@ -55,6 +55,12 @@
     <link rel="stylesheet" crossorigin href="./assets/diorama-Ba-ywn0B.css">
     <style>
       .dio-credit a { color: inherit; pointer-events: auto; }
+      #diorama-questions { position: fixed; z-index: 120; width: min(720px, calc(100% - 24px)); height: min(720px, calc(100vh - 24px)); padding: 0; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 6px 6px 0 rgba(35,48,58,.38); }
+      #diorama-questions::backdrop { background: rgba(10,28,45,.64); }
+      #diorama-questions iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+      #diorama-questions .close { position: absolute; z-index: 2; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 28px; cursor: pointer; }
+      #diorama-questions .close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      #answer-ski-area { width: 100%; min-height: 44px; }
       @media (max-width: 560px), (pointer: coarse) {
         .dio-credit { display: none; }
       }
@@ -89,6 +95,7 @@
       <div class="btns">
         <button id="spin" aria-pressed="true">Auto-spin</button>
         <button id="home">Reset view</button>
+        <button id="answer-ski-area" type="button">Answer questions about the ski area</button>
         <a href="./play.html">Ride it ▸</a>
         <a data-stay-link="diorama" href="#" hidden target="_blank" rel="noopener noreferrer sponsored">Find hotels nearby</a>
       </div>
@@ -115,8 +122,31 @@
     <p class="dio-credit">Elevation data: <a href="https://mapterhorn.com/" target="_blank" rel="noopener noreferrer">© Mapterhorn</a> · Pistes &amp; lifts: © OpenStreetMap contributors · Piste and lift geometry processing: Global Ski Atlas</p>
 
     <div id="loading"><div class="env">⛰</div><div>Building the mountain</div></div>
+    <dialog id="diorama-questions" aria-label="Ski area questions">
+      <button type="button" class="close" aria-label="Close questions">×</button>
+      <iframe title="Answer questions about this ski area"></iframe>
+    </dialog>
     <script>
       (function () {
+        const dialog = document.getElementById("diorama-questions");
+        const frame = dialog.querySelector("iframe");
+        document.getElementById("answer-ski-area").addEventListener("click", function () {
+          const world = new URLSearchParams(location.search).get("world") || "";
+          const params = new URLSearchParams({ world: world, questions: "all" });
+          frame.src = "./play.html?" + params.toString();
+          dialog.showModal();
+          if (typeof gtag === "function") gtag("event", "diorama_questions_open", { world_id: world });
+        });
+        dialog.querySelector(".close").addEventListener("click", function () {
+          dialog.close();
+          frame.removeAttribute("src");
+        });
+        window.addEventListener("message", function (event) {
+          if (event.origin !== location.origin || event.data?.type !== "gsa-question-flow-close") return;
+          dialog.close();
+          frame.removeAttribute("src");
+        });
+
         const schemes = ["american", "european", "japanese"];
         const colors = {
           american: { easy: "#86efac", intermediate: "#93c5fd", hard: "#64748b", freeride: "#f97316" },

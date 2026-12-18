@@ -35,6 +35,19 @@ assert.ok(playable.includes('resortEssay && !answered.has("essay_rating") ? 0'))
 assert.ok(playable.includes('function showEssayFeedback()'));
 assert.ok(playable.includes('if (currentField === "essay_rating" && Number(answer) < 5)'));
 assert.ok(playable.includes('answer = "other: " + detail'));
+assert.ok(playable.includes('const allQuestions = params.get("questions") === "all";'));
+assert.ok(playable.includes('function finishQuestion()'));
+assert.ok(playable.includes('function showQuestionComplete()'));
+assert.ok(playable.includes('function renderQuestionSummary()'));
+assert.ok(playable.includes('/wiki/resort.html?page='));
+assert.ok(playable.includes('questions.push(["passes", "Megapass"])'));
+assert.ok(playable.includes('questions.push([fact[0], fact[1].charAt(0)'));
+assert.ok(playable.includes('if (!promptForLift(true)) showQuestionComplete();'));
+assert.ok(playable.includes('gsa-question-flow-close'));
+const diorama = fs.readFileSync("playable/diorama.html", "utf8");
+assert.ok(diorama.includes('id="answer-ski-area"'));
+assert.ok(diorama.includes('questions: "all"'));
+assert.ok(diorama.includes('id="diorama-questions"'));
 assert.ok(source.includes('container.hasAttribute("data-gsa-ad-defer")'));
 const appended = [];
 const document = {

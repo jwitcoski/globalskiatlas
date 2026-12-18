@@ -465,6 +465,7 @@
       #menu .mi.world-map { min-width: 44px; min-height: 44px; }
       #lift-verification { box-sizing: border-box; position: fixed; z-index: 100; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(390px, calc(100% - 24px)); max-height: calc(100vh - 36px); overflow-y: auto; padding: 18px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); box-shadow: 5px 5px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; pointer-events: auto; }
       #lift-verification[hidden] { display: none; }
+      #lift-verification [hidden] { display: none !important; }
       #lift-verification .tab { color: var(--ink); margin-bottom: 10px; font-weight: 800; }
       #lift-verification h2 { margin: 0 28px 8px 0; font-size: 20px; line-height: 1.25; }
       #lift-verification p { margin: 0 0 12px; line-height: 1.35; }
@@ -487,12 +488,24 @@
       #lift-verification .results div { min-width: 0; border: 1px solid #23303a55; border-radius: 6px; background: #fff; padding: 5px 7px; text-align: center; }
       #lift-verification .results b { display: block; color: #1a4d8c; font-size: 18px; }
       #lift-verification .results span { display: block; overflow-wrap: anywhere; font-size: 12px; }
+      #lift-verification .answer-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+      #lift-verification .answer-summary[hidden] { display: none; }
+      #lift-verification .answer-summary > div { border: 1px solid #23303a44; border-radius: 8px; background: #fff; padding: 8px 10px; }
+      #lift-verification .answer-summary strong { display: block; color: #1a4d8c; font-size: 13px; }
+      #lift-verification .answer-summary span { display: block; margin-top: 3px; font-size: 12px; line-height: 1.35; }
+      #lift-verification .wiki-cta { display: block; min-height: 48px; box-sizing: border-box; padding: 12px 14px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font-weight: 800; text-align: center; text-decoration: none; }
+      @media (max-width: 360px) {
+        #lift-verification .answer-summary { grid-template-columns: 1fr; }
+      }
       #lift-verification .question-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
       #lift-verification .question-actions button { min-height: 44px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 700 13px system-ui, Roboto, sans-serif; cursor: pointer; }
       #lift-verification .question-actions button.leave { background: #eef4f7; }
       #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; }
       #play-data-credit a { color: inherit; }
       #lift-verification:focus { outline: none; }
+      .question-flow-only body > :not(#lift-verification) { display: none !important; }
+      .question-flow-only body { overflow: hidden; background: transparent; }
+      .question-flow-only #lift-verification { position: fixed; inset: 12px; width: auto; max-height: calc(100vh - 24px); transform: none; margin: auto; }
       #lift-action-prompt { pointer-events: none; position: absolute; z-index: 30; left: 50%; bottom: 92px; width: min(390px, calc(100% - 24px)); transform: translateX(-50%); }
       #lift-action-prompt #prompt { position: relative; left: auto; bottom: auto; width: fit-content; max-width: 100%; margin-inline: auto; transform: none; pointer-events: auto; }
       #lift-prompt-ad { box-sizing: border-box; width: 100%; min-height: 90px; margin: 0 0 10px; padding: 8px; border: 2.5px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: 4px 4px #23303a59; pointer-events: auto; }
@@ -600,6 +613,8 @@
       </div>
       <p class="thanks" hidden>Thanks for contributing to Global Ski Atlas.</p>
       <div class="results" aria-label="Current verification votes" hidden></div>
+      <div class="answer-summary" aria-label="All ski area answer tallies" hidden></div>
+      <a class="wiki-cta" target="_top" hidden>Open the wiki, sign in or create an account, and make improvements</a>
     </section>
     <dialog id="record-dialog" aria-labelledby="record-title">
       <form>
@@ -801,6 +816,7 @@
       (function () {
         const params = new URLSearchParams(location.search);
         const worldId = params.get("world") || "";
+        const allQuestions = params.get("questions") === "all";
         const card = document.getElementById("lift-verification");
         const title = document.getElementById("lift-verification-title");
         const copy = document.getElementById("lift-verification-copy");
@@ -808,12 +824,15 @@
         const essay = document.getElementById("lift-essay");
         const thanks = card.querySelector(".thanks");
         const results = card.querySelector(".results");
+        const answerSummary = card.querySelector(".answer-summary");
+        const wikiCta = card.querySelector(".wiki-cta");
         const answers = card.querySelector(".answers");
         const questionActions = card.querySelector(".question-actions");
         let resortName = worldId ? worldId.replace(/[_-]+/g, " ") : "this ski area";
         let liftName = "";
         let rideId = "";
         let winterSportsId = "";
+        let wikiPageId = "";
         let resortFacts = null;
         let resortEssay = "";
         let resortDataReady = false;
@@ -833,6 +852,8 @@
         const passNames = ["Epic", "Ikon", "Indy", "Mountain Collective", "Power Pass", "Nord Pass"];
         const answeredKey = "gsa-answered-facts:" + worldId;
         const leaveAloneKey = "gsa-lift-verification-opt-out";
+
+        if (allQuestions) document.documentElement.classList.add("question-flow-only");
 
         function getAnsweredFields() {
           try {
@@ -891,6 +912,7 @@
                   });
                 });
                 if (page?.winterSportsId) winterSportsId = String(page.winterSportsId);
+                if (page?.pageId) wikiPageId = String(page.pageId);
                 const factsRequest = winterSportsId
                   ? fetch("/api/resorts/facts?winterSportsId=" + encodeURIComponent(winterSportsId))
                     .then(function (response) { return response.ok ? response.json() : null; })
@@ -907,7 +929,7 @@
                   const onLift = pendingLiftPrompt;
                   pendingLiftPrompt = null;
                   promptForLift(onLift);
-                }
+                } else if (allQuestions) openAllQuestions();
               })
               .catch(function () {
                 resortDataReady = true;
@@ -915,7 +937,7 @@
                   const onLift = pendingLiftPrompt;
                   pendingLiftPrompt = null;
                   promptForLift(onLift);
-                }
+                } else if (allQuestions) openAllQuestions();
               });
           })
           .catch(function () {
@@ -924,7 +946,7 @@
               const onLift = pendingLiftPrompt;
               pendingLiftPrompt = null;
               promptForLift(onLift);
-            }
+            } else if (allQuestions) openAllQuestions();
           });
 
         function showVerificationResults(data) {
@@ -979,13 +1001,15 @@
         }
 
         function promptForLift(onLift) {
-          if (!card.hidden) return;
-          try {
-            if (sessionStorage.getItem(leaveAloneKey) === "true") return;
-          } catch (_) {}
+          if (!card.hidden) return true;
+          if (!allQuestions) {
+            try {
+              if (sessionStorage.getItem(leaveAloneKey) === "true") return false;
+            } catch (_) {}
+          }
           if (!resortDataReady) {
             pendingLiftPrompt = onLift;
-            return;
+            return true;
           }
           const prompt = document.getElementById("prompt");
           const text = prompt ? prompt.textContent.replace(/\s+/g, " ").trim() : "";
@@ -1007,7 +1031,7 @@
               break;
             }
           }
-          if (factIndex < 0) return;
+          if (factIndex < 0) return false;
           try { localStorage.setItem("gsa-lift-verification-count", String(rideCount + 1)); } catch (_) {}
           answers.replaceChildren();
           answers.classList.remove("rating");
@@ -1066,6 +1090,8 @@
           }
           copy.hidden = false;
           thanks.hidden = true;
+          answerSummary.hidden = true;
+          wikiCta.hidden = true;
           results.hidden = true;
           results.replaceChildren();
           questionActions.hidden = false;
@@ -1079,6 +1105,7 @@
               field: currentField
             });
           }
+          return true;
         }
 
         function submitVerification(answer, field) {
@@ -1139,7 +1166,86 @@
 
         function closeVerificationAndShowAd() {
           card.hidden = true;
+          if (allQuestions) {
+            window.parent.postMessage({ type: "gsa-question-flow-close" }, location.origin);
+            return;
+          }
           showLiftPromptAd();
+        }
+
+        function questionList() {
+          const questions = [];
+          if (resortEssay) questions.push(["essay_rating", "Muse Ember essay"]);
+          booleanFacts.forEach(function (fact) {
+            questions.push([fact[0], fact[1].charAt(0).toUpperCase() + fact[1].slice(1)]);
+          });
+          questions.push(["passes", "Megapass"]);
+          questions.push(["essay_feedback", "Essay improvements"]);
+          return questions;
+        }
+
+        function tallyText(field, data) {
+          const entries = field === "passes" || field === "essay_rating" || field === "essay_feedback"
+            ? Object.entries(data.answerCount || {})
+            : [["Yes", data.yesCount], ["No", data.noCount], ["I don't know", data.unknownCount]];
+          return entries
+            .filter(function (entry) { return Number(entry[1] || 0) > 0; })
+            .sort(function (a, b) { return Number(b[1] || 0) - Number(a[1] || 0); })
+            .map(function (entry) { return entry[0] + ": " + Number(entry[1] || 0); })
+            .join(" · ") || "No answers yet";
+        }
+
+        async function renderQuestionSummary() {
+          answerSummary.replaceChildren();
+          const rows = await Promise.all(questionList().map(async function (question) {
+            const response = await fetch("/api/playable/verify?worldId=" + encodeURIComponent(worldId) + "&field=" + encodeURIComponent(question[0]), { cache: "no-store" });
+            const data = response.ok ? await response.json() : {};
+            return [question[1], tallyText(question[0], data)];
+          }));
+          rows.forEach(function (row) {
+            const item = document.createElement("div");
+            const label = document.createElement("strong");
+            const tally = document.createElement("span");
+            label.textContent = row[0];
+            tally.textContent = row[1];
+            item.append(label, tally);
+            answerSummary.appendChild(item);
+          });
+          answerSummary.hidden = false;
+        }
+
+        function showQuestionComplete() {
+          title.textContent = "Questions complete";
+          copy.textContent = "Thanks for helping improve this ski area's facts and writing.";
+          copy.hidden = false;
+          aiSelection.hidden = true;
+          essay.hidden = true;
+          answers.replaceChildren();
+          questionActions.hidden = true;
+          results.hidden = true;
+          thanks.textContent = "All available questions have been answered.";
+          thanks.hidden = false;
+          wikiCta.hidden = !wikiPageId;
+          if (wikiPageId) wikiCta.href = "/wiki/resort.html?page=" + encodeURIComponent(wikiPageId);
+          card.hidden = false;
+          card.focus();
+          renderQuestionSummary().catch(function () {
+            answerSummary.textContent = "Answer totals are temporarily unavailable.";
+            answerSummary.hidden = false;
+          });
+        }
+
+        function openAllQuestions() {
+          if (!promptForLift(true)) showQuestionComplete();
+        }
+
+        function finishQuestion() {
+          if (!allQuestions) {
+            closeVerificationAndShowAd();
+            return;
+          }
+          card.hidden = true;
+          openAllQuestions();
         }
 
         window.addEventListener("keydown", function (event) {
@@ -1181,7 +1287,7 @@
           thanks.hidden = false;
           window.setTimeout(function () {
             thanks.textContent = "Thanks for contributing to Global Ski Atlas.";
-            closeVerificationAndShowAd();
+            finishQuestion();
           }, 2400);
         });
         card.querySelector("#lift-leave-alone").addEventListener("click", function () {
@@ -1253,7 +1359,7 @@
           questionActions.hidden = true;
           thanks.hidden = false;
           window.setTimeout(function () {
-            closeVerificationAndShowAd();
+            finishQuestion();
           }, 1800);
         });
       })();
