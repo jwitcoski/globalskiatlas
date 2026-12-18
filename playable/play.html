@@ -65,6 +65,7 @@
       let pendingRecord = null;
       const sponsorBreakSeconds = 5 * 60;
       const sponsorIdleSeconds = 30;
+      const activeInputGraceSeconds = 1;
       const checkedRecords = new Set();
       const recordDefinitions = [
         { metric: "topSpeedKph", record: "fastest", label: "fastest speed", format: (value) => `${Math.round(value)} km/h` },
@@ -78,6 +79,7 @@
         { metric: "longestAirSeconds", record: "longestAir", label: "longest air", format: (value) => `${value.toFixed(1)} sec` },
         { metric: "mostJumpTurns", record: "mostJumpTurns", label: "most turns on a jump", format: (value) => `${value.toFixed(1)} turns` },
         { metric: "mostLiftRides", record: "mostLiftRides", label: "most lift rides", format: (value) => `${Math.round(value)} rides` },
+        { metric: "crashCount", record: "mostCrashes", label: "most crashes", format: (value) => `${Math.round(value)} crashes` },
       ];
       const skiedTrails = new Set();
       let previousAltitude = null;
@@ -118,6 +120,10 @@
         if (document.hidden || recordPaused || sponsorPaused || window.__game?.bigMap?.isOpen) return;
         if (runStarted && (now - lastRidingInteraction) / 1000 >= sponsorIdleSeconds) {
           showSponsorBreak("idle");
+          return;
+        }
+        if (!heldKeys.size && (now - lastRidingInteraction) / 1000 >= activeInputGraceSeconds) {
+          previousAltitude = null;
           return;
         }
         const gameState = window.__game?.state || "";

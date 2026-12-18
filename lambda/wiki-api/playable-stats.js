@@ -186,6 +186,7 @@ async function recordAchievement(body, now = new Date()) {
     longestAirSeconds: 300,
     mostJumpTurns: 100,
     mostLiftRides: 10000,
+    crashCount: 10000,
   };
   if (!worldId || !sessionId || !username || !Object.hasOwn(limits, metric)) {
     return { status: 400, body: { ok: false, error: 'Invalid achievement' } };
@@ -193,14 +194,8 @@ async function recordAchievement(body, now = new Date()) {
   const value = Math.max(0, Math.min(limits[metric], Number(body.metrics?.[metric]) || 0));
   if (!value) return { status: 400, body: { ok: false, error: 'Invalid achievement value' } };
   const record = { worldId, sessionId, username, metric, value, recordedAt: now.toISOString() };
-  const prefixes = { all: 'WORLD#', day: `DAY#${day(now)}#`, month: `MONTH#${month(now)}#` };
   const saved = [];
   for (const period of ['all', 'month', 'day']) {
-    const leaderboard = (await queryItems('FUN', prefixes[period])).reduce((best, row) => {
-      const rowValue = Number(row[metric] || 0);
-      return !best || rowValue > best.value ? { worldId: row.worldId, metric, value: rowValue } : best;
-    }, null);
-    if (leaderboard && value < leaderboard.value) continue;
     const sk = period === 'all' ? `METRIC#${metric}` : `${period === 'day' ? 'DAY#' + day(now) : 'MONTH#' + month(now)}#METRIC#${metric}`;
     try {
       await client.send(new PutCommand({
@@ -298,6 +293,9 @@ async function getStats(period, now = new Date()) {
       recordedAt: item.recordedAt,
     };
   }
+  const named = (metric, fallback) => records[metric]
+    ? { worldId: records[metric].worldId, [metric]: records[metric].value }
+    : fallback;
   return {
     status: 200,
     body: {
@@ -308,18 +306,18 @@ async function getStats(period, now = new Date()) {
       })).sort((a, b) => b.plays - a.plays || a.worldId.localeCompare(b.worldId)),
       playingNow: Object.values(playing).reduce((sum, count) => sum + count, 0),
       fun: {
-        fastest: fastest ? { worldId: fastest.worldId, topSpeedKph: fastest.topSpeedKph } : null,
-        biggestJump: biggestJump ? { worldId: biggestJump.worldId, largestJumpMeters: biggestJump.largestJumpMeters } : null,
-        mostWalked: mostWalked ? { worldId: mostWalked.worldId, walkedMeters: mostWalked.walkedMeters } : null,
-        mostTrails: mostTrails ? { worldId: mostTrails.worldId, mostTrailsSkied: mostTrails.mostTrailsSkied } : null,
-        longestSession: longestSession ? { worldId: longestSession.worldId, longestPlayedSeconds: longestSession.longestPlayedSeconds } : null,
-        longestDistance: longestDistance ? { worldId: longestDistance.worldId, longestDistanceMeters: longestDistance.longestDistanceMeters } : null,
-        mostVertical: mostVertical ? { worldId: mostVertical.worldId, mostVerticalDropMeters: mostVertical.mostVerticalDropMeters } : null,
-        highestAltitude: highestAltitude ? { worldId: highestAltitude.worldId, highestAltitudeMeters: highestAltitude.highestAltitudeMeters } : null,
-        longestAir: longestAir ? { worldId: longestAir.worldId, longestAirSeconds: longestAir.longestAirSeconds } : null,
-        mostJumpTurns: mostJumpTurns ? { worldId: mostJumpTurns.worldId, mostJumpTurns: mostJumpTurns.mostJumpTurns } : null,
-        mostLiftRides: mostLiftRides ? { worldId: mostLiftRides.worldId, mostLiftRides: mostLiftRides.mostLiftRides } : null,
-        mostCrashes: mostCrashes ? { worldId: mostCrashes.worldId, crashCount: mostCrashes.crashCount } : null,
+        fastest: named('topSpeedKph', fastest ? { worldId: fastest.worldId, topSpeedKph: fastest.topSpeedKph } : null),
+        biggestJump: named('largestJumpMeters', biggestJump ? { worldId: biggestJump.worldId, largestJumpMeters: biggestJump.largestJumpMeters } : null),
+        mostWalked: named('walkedMeters', mostWalked ? { worldId: mostWalked.worldId, walkedMeters: mostWalked.walkedMeters } : null),
+        mostTrails: named('mostTrailsSkied', mostTrails ? { worldId: mostTrails.worldId, mostTrailsSkied: mostTrails.mostTrailsSkied } : null),
+        longestSession: named('longestPlayedSeconds', longestSession ? { worldId: longestSession.worldId, longestPlayedSeconds: longestSession.longestPlayedSeconds } : null),
+        longestDistance: named('longestDistanceMeters', longestDistance ? { worldId: longestDistance.worldId, longestDistanceMeters: longestDistance.longestDistanceMeters } : null),
+        mostVertical: named('mostVerticalDropMeters', mostVertical ? { worldId: mostVertical.worldId, mostVerticalDropMeters: mostVertical.mostVerticalDropMeters } : null),
+        highestAltitude: named('highestAltitudeMeters', highestAltitude ? { worldId: highestAltitude.worldId, highestAltitudeMeters: highestAltitude.highestAltitudeMeters } : null),
+        longestAir: named('longestAirSeconds', longestAir ? { worldId: longestAir.worldId, longestAirSeconds: longestAir.longestAirSeconds } : null),
+        mostJumpTurns: named('mostJumpTurns', mostJumpTurns ? { worldId: mostJumpTurns.worldId, mostJumpTurns: mostJumpTurns.mostJumpTurns } : null),
+        mostLiftRides: named('mostLiftRides', mostLiftRides ? { worldId: mostLiftRides.worldId, mostLiftRides: mostLiftRides.mostLiftRides } : null),
+        mostCrashes: named('crashCount', mostCrashes ? { worldId: mostCrashes.worldId, crashCount: mostCrashes.crashCount } : null),
       },
       records,
     },

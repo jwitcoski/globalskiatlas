@@ -11,6 +11,10 @@ The wiki (browse, resort pages, comments, revisions) is served by the Express se
    sam deploy --guided
    ```
 
+   Pushes to `main` build the `WikiApiFunction` and publish its code to the
+   existing `sam-app` stack automatically. Run the commands above when stack
+   resources or parameters change.
+
    On first run, `--guided` will prompt for stack name, region, and parameter overrides. You can pass DynamoDB prefix and Cognito IDs:
 
    ```bash

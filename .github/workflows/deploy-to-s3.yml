@@ -32,6 +32,29 @@ jobs:
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
 
+      - name: Setup AWS SAM
+        uses: aws-actions/setup-sam@v2
+
+      - name: Deploy wiki API Lambda
+        run: |
+          sam build --parallel
+          (
+            cd .aws-sam/build/WikiApiFunction
+            zip -qr "$RUNNER_TEMP/wiki-api.zip" .
+          )
+
+      - name: Publish wiki API Lambda code
+        run: |
+          FUNCTION_NAME=$(aws cloudformation describe-stack-resources \
+            --stack-name sam-app \
+            --logical-resource-id WikiApiFunction \
+            --query 'StackResources[0].PhysicalResourceId' \
+            --output text)
+          aws lambda update-function-code \
+            --function-name "$FUNCTION_NAME" \
+            --zip-file "fileb://$RUNNER_TEMP/wiki-api.zip"
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+
       - name: Sync wiki slug redirects to CloudFront KeyValueStore
         run: node scripts/sync-wiki-slug-redirects-kvs.js
 
