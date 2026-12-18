@@ -61,6 +61,20 @@
       #diorama-questions .close { position: absolute; z-index: 2; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 28px; cursor: pointer; }
       #diorama-questions .close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
       #answer-ski-area { width: 100%; min-height: 44px; }
+      #diorama-story { position: fixed; z-index: 120; width: min(680px, calc(100% - 24px)); max-height: min(760px, calc(100vh - 24px)); padding: 0; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; background: var(--paper); box-shadow: 6px 6px 0 rgba(35,48,58,.38); color: var(--ink); }
+      #diorama-story::backdrop { background: rgba(10,28,45,.64); }
+      #diorama-story .close { position: absolute; z-index: 2; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--paper); color: var(--ink); font-size: 28px; cursor: pointer; }
+      #diorama-story .close:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      .diorama-story-head { padding: 20px 64px 12px 22px; border-bottom: 2px solid rgba(35,48,58,.2); }
+      .diorama-story-head h2 { margin: 0; font-size: 28px; line-height: 1.1; }
+      .diorama-story-scroll { max-height: calc(min(760px, 100vh - 24px) - 78px); padding: 14px 22px 22px; overflow: auto; user-select: text; }
+      .diorama-story-body { font-family: system-ui, Roboto, sans-serif; font-size: 17px; line-height: 1.6; }
+      .diorama-story-body > :first-child { margin-top: 0; }
+      .diorama-story-body h2, .diorama-story-body h3, .diorama-story-body h4 { line-height: 1.25; }
+      .diorama-story-body a { color: #1a4d8c; text-decoration-thickness: 1px; text-underline-offset: 2px; }
+      .diorama-story-status { margin: 0; font-size: 17px; }
+      .diorama-story-source { margin: 20px 0 0; font-family: system-ui, Roboto, sans-serif; font-size: 14px; }
+      #open-ski-area-story { min-height: 44px; width: 100%; }
       @media (max-width: 560px), (pointer: coarse) {
         .dio-credit { display: none; }
       }
@@ -95,6 +109,7 @@
       <div class="btns">
         <button id="spin" aria-pressed="true">Auto-spin</button>
         <button id="home">Reset view</button>
+        <button id="open-ski-area-story" type="button">Resort story</button>
         <button id="answer-ski-area" type="button">Answer questions about the ski area</button>
         <a href="./play.html">Ride it ▸</a>
         <a data-stay-link="diorama" href="#" hidden target="_blank" rel="noopener noreferrer sponsored">Find hotels nearby</a>
@@ -126,6 +141,19 @@
       <button type="button" class="close" aria-label="Close questions">×</button>
       <iframe title="Answer questions about this ski area"></iframe>
     </dialog>
+    <dialog id="diorama-story" aria-labelledby="diorama-story-title">
+      <button type="button" class="close" aria-label="Close resort story">×</button>
+      <header class="diorama-story-head">
+        <h2 id="diorama-story-title">Resort story</h2>
+      </header>
+      <div class="diorama-story-scroll">
+        <p class="diorama-story-status" role="status">Loading the resort story…</p>
+        <article class="diorama-story-body" hidden></article>
+        <p class="diorama-story-source" hidden><a target="_blank" rel="noopener noreferrer">Open the full wiki page</a></p>
+      </div>
+    </dialog>
+    <script src="../wiki/js/showdown.min.js"></script>
+    <script src="./diorama-wiki.js"></script>
     <script>
       (function () {
         const dialog = document.getElementById("diorama-questions");
