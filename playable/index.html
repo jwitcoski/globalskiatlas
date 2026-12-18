@@ -231,6 +231,7 @@
       (function () {
         const units = ["metric", "imperial"];
         const originalText = new WeakMap();
+        const renderedText = new WeakMap();
 
         function loadUnit() {
           try {
@@ -248,7 +249,7 @@
             })
             .replace(/([+-]?\d[\d,.]*)\s*km\b/g, (_, value) => {
               const km = Number(value.replace(/,/g, ""));
-              return Number.isFinite(km) ? `${Math.round(km * 0.621371).toLocaleString()} mi` : `${value} km`;
+              return Number.isFinite(km) ? `${Number((km * 0.621371).toFixed(1)).toLocaleString()} mi` : `${value} km`;
             })
             .replace(/([+-]?\d[\d,.]*)\s*m\b/g, (_, value) => {
               const metres = Number(value.replace(/,/g, ""));
@@ -266,10 +267,13 @@
           let node;
           while ((node = walker.nextNode())) {
             if (node.parentElement?.closest("script, style, textarea")) continue;
-            if (!originalText.has(node)) originalText.set(node, node.textContent);
+            if (!originalText.has(node) || renderedText.get(node) !== node.textContent) {
+              originalText.set(node, node.textContent);
+            }
             const metricText = originalText.get(node);
             const nextText = unit === "imperial" ? convertText(metricText) : metricText;
             if (node.textContent !== nextText) node.textContent = nextText;
+            renderedText.set(node, node.textContent);
           }
         }
 

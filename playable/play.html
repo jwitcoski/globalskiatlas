@@ -59,6 +59,7 @@
       let recordMapWasOpen = false;
       let sponsorPaused = false;
       let sponsorMapWasOpen = false;
+      let liftAdVisibleUntil = 0;
       let activeRidingSeconds = 0;
       let lastRidingInteraction = performance.now();
       let recordBaselines = null;
@@ -253,12 +254,20 @@
         });
         return true;
       }
-      function showLiftPromptAd() {
-        if (window.__game?.state !== "lift") return false;
+      function showLiftPromptAd(afterQuestion = false) {
+        if (window.__game?.state !== "lift" && !afterQuestion) return false;
         const ad = document.getElementById("lift-prompt-ad");
         if (!ad || !ad.hidden) return false;
+        if (afterQuestion) liftAdVisibleUntil = performance.now() + 5000;
         delete ad.dataset.gsaAdDefer;
         ad.hidden = false;
+        if (location.hostname === "localhost" || location.hostname === "127.0.0.1") {
+          ad.replaceChildren();
+          const label = document.createElement("span");
+          label.className = "gsa-ad__label";
+          label.textContent = "Advertisement · local preview";
+          ad.appendChild(label);
+        }
         if (window.gsaAds) {
           window.gsaAds.render(ad);
         } else if (!document.querySelector("script[data-gsa-playable-ads]")) {
@@ -278,7 +287,9 @@
       function hideLiftPromptAd() {
         const ad = document.getElementById("lift-prompt-ad");
         if (ad && !ad.hidden) {
+          if (performance.now() < liftAdVisibleUntil) return;
           ad.hidden = true;
+          ad.replaceChildren();
           delete ad.dataset.gsaAdViewed;
         }
       }
@@ -297,7 +308,7 @@
           world_id: new URLSearchParams(location.search).get("world") || "",
         });
       }
-      function sendRunMetrics() {
+      function sendRunMetrics(keepalive = false) {
         if (!runStarted) return;
         const world = new URLSearchParams(location.search).get("world") || "";
         if (!world) return;
@@ -310,8 +321,12 @@
             sessionId: playableSessionId(),
             metrics: runMetrics,
           }),
-          keepalive: true,
-        }).catch(() => {});
+          keepalive,
+        }).then((response) => {
+          if (!response.ok) throw new Error(`Run metrics request failed: ${response.status}`);
+        }).catch((error) => {
+          console.warn("Could not checkpoint playable run metrics.", error);
+        });
       }
       document.addEventListener("click", function (e) {
         if (!e.target.closest("#begin")) return;
@@ -339,8 +354,9 @@
         checkedRecords.clear();
         playableActivity("start");
       });
-      window.addEventListener("pagehide", sendRunMetrics);
+      window.addEventListener("pagehide", () => sendRunMetrics(true));
       document.addEventListener("visibilitychange", () => {
+        if (document.hidden) sendRunMetrics(true);
         metricLast = performance.now();
         previousAltitude = null;
         heldKeys.clear();
@@ -350,6 +366,9 @@
       window.setInterval(() => {
         if (!document.hidden) playableActivity("heartbeat");
       }, 60000);
+      window.setInterval(() => {
+        if (!document.hidden) sendRunMetrics();
+      }, 30000);
       document.addEventListener("DOMContentLoaded", () => {
         const dialog = document.getElementById("record-dialog");
         const sponsorDialog = document.getElementById("sponsor-break");
@@ -851,7 +870,9 @@
         ];
         const passNames = ["Epic", "Ikon", "Indy", "Mountain Collective", "Power Pass", "Nord Pass"];
         const answeredKey = "gsa-answered-facts:" + worldId;
+        const essayAnsweredKey = "gsa-essay-rated:" + worldId;
         const leaveAloneKey = "gsa-lift-verification-opt-out";
+        const gameDataBase = params.get("data") || "https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com/game_play/";
 
         if (allQuestions) document.documentElement.classList.add("question-flow-only");
 
@@ -866,6 +887,9 @@
           const answered = getAnsweredFields();
           answered.add(field);
           try { localStorage.setItem(answeredKey, JSON.stringify([...answered])); } catch (_) {}
+          if (field === "essay_rating") {
+            try { sessionStorage.setItem(essayAnsweredKey, "true"); } catch (_) {}
+          }
         }
 
         function essayText(content) {
@@ -891,10 +915,15 @@
           return essayText(published?.content);
         }
 
-        fetch("./data/worlds.json")
-          .then(function (response) { return response.ok ? response.json() : []; })
-          .then(function (worlds) {
-            const world = worlds.find(function (item) { return item.id === worldId; });
+        Promise.all([
+          fetch("./data/worlds.json").then(function (response) { return response.ok ? response.json() : []; }).catch(function () { return []; }),
+          fetch(gameDataBase + "worlds.json")
+            .then(function (response) { return response.ok ? response.json() : {}; })
+            .then(function (data) { return Array.isArray(data?.resorts) ? data.resorts : []; })
+            .catch(function () { return []; })
+        ])
+          .then(function (worldsBySource) {
+            const world = worldsBySource.flat().find(function (item) { return item.id === worldId; });
             if (world && world.name) resortName = world.name;
             return fetch("/api/wiki/index")
               .then(function (response) { return response.ok ? response.json() : null; })
@@ -930,8 +959,7 @@
                   pendingLiftPrompt = null;
                   promptForLift(onLift);
                 } else if (allQuestions) openAllQuestions();
-              })
-              .catch(function () {
+              }, function () {
                 resortDataReady = true;
                 if (pendingLiftPrompt !== null) {
                   const onLift = pendingLiftPrompt;
@@ -1022,6 +1050,11 @@
           const facts = resortEssay ? ["essay_rating"] : [];
           facts.push(...booleanFacts.map(function (fact) { return fact[0]; }), "passes");
           const answered = getAnsweredFields();
+          try {
+            if (sessionStorage.getItem(essayAnsweredKey) !== "true") answered.delete("essay_rating");
+          } catch (_) {
+            answered.delete("essay_rating");
+          }
           let factIndex = -1;
           const startIndex = resortEssay && !answered.has("essay_rating") ? 0 : rideCount % facts.length;
           for (let offset = 0; offset < facts.length; offset++) {
@@ -1170,7 +1203,7 @@
             window.parent.postMessage({ type: "gsa-question-flow-close" }, location.origin);
             return;
           }
-          showLiftPromptAd();
+          showLiftPromptAd(true);
         }
 
         function questionList() {
