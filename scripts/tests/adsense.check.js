@@ -15,6 +15,16 @@ assert.ok(playable.includes('sponsorMapWasOpen = Boolean(window.__game?.bigMap?.
 assert.ok(playable.includes('window.__game.bigMap.isOpen = true;'));
 assert.ok(playable.includes('id="sponsor-break-close">Close ad and keep riding</button>'));
 assert.ok(playable.includes('data-gsa-ad="playable"'));
+assert.ok(playable.includes('id="lift-prompt-ad" data-gsa-ad="playable"'));
+assert.ok(playable.includes('data-gsa-ad-defer aria-label="Advertisement"'));
+assert.ok(playable.includes('function showLiftPromptAd()'));
+assert.ok(playable.includes('window.dispatchEvent(new CustomEvent("gsa-game-lift-start"));'));
+assert.ok(playable.includes('window.addEventListener("gsa-game-lift-start"'));
+assert.ok(playable.includes('sessionStorage.getItem(leaveAloneKey) === "true"'));
+assert.ok(playable.includes('sessionStorage.setItem(leaveAloneKey, "true")'));
+assert.ok(playable.includes('closeVerificationAndShowAd()'));
+assert.ok(playable.includes('playable_lift_ad_view'));
+assert.ok(source.includes('container.hasAttribute("data-gsa-ad-defer")'));
 const appended = [];
 const document = {
   readyState: "complete",
@@ -85,16 +95,22 @@ const navigationLink = {
 const pending = {
   hidden: true,
   dataset: {},
+  hasAttribute() { return false; },
   getAttribute(name) {
     if (name === "data-gsa-ad") return "home";
     return null;
   },
 };
+const deferred = {
+  hidden: true,
+  dataset: {},
+  hasAttribute(name) { return name === "data-gsa-ad-defer"; },
+};
 const observerWindow = {
   document: Object.assign({}, document, {
     querySelectorAll(selector) {
       if (selector === "a[href]") return [navigationLink];
-      return [pending];
+      return [pending, deferred];
     },
   }),
   location: { hostname: "globalskiatlas.com" },
@@ -111,6 +127,7 @@ vm.runInNewContext(source, {
 });
 assert.strictEqual(pending.hidden, false);
 assert.strictEqual(pending.dataset.gsaAdPending, "true");
+assert.strictEqual(deferred.hidden, true);
 assert.deepStrictEqual(observed, [pending]);
 assert.strictEqual(navigationLink.attributes["data-google-vignette"], "false");
 

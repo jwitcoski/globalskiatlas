@@ -97,6 +97,7 @@
     preventNavigationVignettes();
     var containers = Array.prototype.slice.call(doc.querySelectorAll("[data-gsa-ad]"));
     containers.forEach(function (container) {
+      if (container.hasAttribute("data-gsa-ad-defer")) return;
       moveToMidpoint(container);
       if (!validSlot(SLOT_IDS[container.getAttribute("data-gsa-ad")])) {
         container.hidden = true;

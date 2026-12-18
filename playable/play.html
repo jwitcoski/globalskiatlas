@@ -115,6 +115,13 @@
       window.setInterval(() => {
         if (!runStarted) return;
         const now = performance.now();
+        if (window.__game?.state === "lift") {
+          window.dispatchEvent(new CustomEvent("gsa-game-lift-start"));
+        }
+        else {
+          window.dispatchEvent(new CustomEvent("gsa-game-lift-end"));
+          hideLiftPromptAd();
+        }
         const elapsedSeconds = Math.max(0, (now - metricLast) / 1000);
         metricLast = now;
         if (document.hidden || recordPaused || sponsorPaused || window.__game?.bigMap?.isOpen) return;
@@ -245,6 +252,35 @@
           sponsor_trigger: trigger || "interval",
         });
         return true;
+      }
+      function showLiftPromptAd() {
+        if (window.__game?.state !== "lift") return false;
+        const ad = document.getElementById("lift-prompt-ad");
+        if (!ad || !ad.hidden) return false;
+        delete ad.dataset.gsaAdDefer;
+        ad.hidden = false;
+        if (window.gsaAds) {
+          window.gsaAds.render(ad);
+        } else if (!document.querySelector("script[data-gsa-playable-ads]")) {
+          const script = document.createElement("script");
+          script.dataset.gsaPlayableAds = "true";
+          script.src = "../scripts/adsense.js";
+          document.body.appendChild(script);
+        }
+        if (ad.dataset.gsaAdViewed !== "true") {
+          ad.dataset.gsaAdViewed = "true";
+          gtag("event", "playable_lift_ad_view", {
+            world_id: new URLSearchParams(location.search).get("world") || "",
+          });
+        }
+        return true;
+      }
+      function hideLiftPromptAd() {
+        const ad = document.getElementById("lift-prompt-ad");
+        if (ad && !ad.hidden) {
+          ad.hidden = true;
+          delete ad.dataset.gsaAdViewed;
+        }
       }
       function resumeAfterSponsor() {
         const dialog = document.getElementById("sponsor-break");
@@ -453,6 +489,10 @@
       #play-data-credit { position: fixed; z-index: 20; right: 8px; bottom: 5px; max-width: min(520px, calc(100vw - 16px)); margin: 0; color: var(--ink); background: rgba(251,250,245,.88); font: 12px system-ui, Roboto, sans-serif; line-height: 1.25; text-align: right; }
       #play-data-credit a { color: inherit; }
       #lift-verification:focus { outline: none; }
+      #lift-action-prompt { pointer-events: none; position: absolute; z-index: 30; left: 50%; bottom: 92px; width: min(390px, calc(100% - 24px)); transform: translateX(-50%); }
+      #lift-action-prompt #prompt { position: relative; left: auto; bottom: auto; width: fit-content; max-width: 100%; margin-inline: auto; transform: none; pointer-events: auto; }
+      #lift-prompt-ad { box-sizing: border-box; width: 100%; min-height: 90px; margin: 0 0 10px; padding: 8px; border: 2.5px solid var(--ink); border-radius: 0; background: var(--paper); box-shadow: 4px 4px #23303a59; pointer-events: auto; }
+      #lift-prompt-ad .gsa-ad__label { font-family: "Patrick Hand", "Comic Sans MS", cursive; }
       #record-dialog { width: min(420px, calc(100% - 24px)); padding: 22px; border: 3px solid var(--ink); border-radius: 12px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35,48,58,.38); font-family: system-ui, Roboto, sans-serif; }
       #record-dialog::backdrop { background: rgba(10,28,45,.64); }
       #record-dialog h2 { margin: 0 0 8px; color: #1a4d8c; font-size: 26px; line-height: 1.1; }
@@ -484,13 +524,13 @@
         #touch button.on { background: var(--accent); box-shadow: 2px 2px #23303a59; transform: translate(2px, 2px); }
         #hud .stats { top: 64px; bottom: auto; max-width: calc(100% - 156px); flex-wrap: wrap; gap: 6px; }
         #hud .stats > div { min-width: 0; padding: 2px 7px 4px; }
-        #prompt { bottom: 226px; }
-        #prompt.show { pointer-events: auto; cursor: pointer; }
+        #lift-action-prompt { bottom: 226px; }
+        #lift-action-prompt #prompt.show { pointer-events: auto; cursor: pointer; }
       }
       @media (pointer: coarse) and (height <= 520px) {
         #touch .left { left: 76px; }
         #hud .stats { top: auto; bottom: 18px; left: 230px; max-width: none; }
-        #prompt { bottom: 92px; }
+        #lift-action-prompt { bottom: 92px; }
         #minimap { width: 120px; height: 120px; }
       }
       @media (max-width: 640px) {
@@ -517,7 +557,10 @@
         <div><p><b class="act"></b><span class="dist"></span></p><p class="then"></p></div>
       </div>
       <div id="toast"></div>
-      <div id="prompt"></div>
+      <div id="lift-action-prompt">
+        <aside class="gsa-ad" id="lift-prompt-ad" data-gsa-ad="playable" data-gsa-ad-defer aria-label="Advertisement" hidden></aside>
+        <div id="prompt"></div>
+      </div>
       <!-- Phone controls: each button holds the matching key while pressed. -->
       <div id="touch">
         <div class="pad left">
@@ -832,14 +875,14 @@
           results.hidden = entries.length === 0;
         }
 
-        function promptForLift() {
+        function promptForLift(onLift) {
           if (!card.hidden) return;
           try {
-            if (localStorage.getItem(leaveAloneKey) === "true") return;
+            if (sessionStorage.getItem(leaveAloneKey) === "true") return;
           } catch (_) {}
           const prompt = document.getElementById("prompt");
           const text = prompt ? prompt.textContent.replace(/\s+/g, " ").trim() : "";
-          if (!worldId || !/ride/i.test(text) || !/up/i.test(text)) return;
+          if (!worldId || (!onLift && (!/ride/i.test(text) || !/up/i.test(text)))) return;
           const b = prompt.querySelector("b");
           liftName = b ? b.textContent.trim() : "";
           rideId = (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + "-" + Math.random().toString(36).slice(2)).replace(/[^a-zA-Z0-9_-]/g, "");
@@ -912,13 +955,30 @@
           }
         }
 
+        function closeVerificationAndShowAd() {
+          card.hidden = true;
+          showLiftPromptAd();
+        }
+
         window.addEventListener("keydown", function (event) {
-          if (event.code === "KeyE" && !event.repeat) promptForLift();
+          if (event.code === "KeyE" && !event.repeat) promptForLift(false);
         }, true);
-        document.getElementById("prompt").addEventListener("pointerdown", promptForLift);
+        let promptedLift = false;
+        window.addEventListener("gsa-game-lift-start", function () {
+          if (promptedLift) return;
+          promptedLift = true;
+          promptForLift(true);
+          if (card.hidden) showLiftPromptAd();
+        });
+        window.addEventListener("gsa-game-lift-end", function () {
+          promptedLift = false;
+        });
+        document.getElementById("prompt").addEventListener("pointerdown", function () {
+          promptForLift(false);
+        });
 
         card.querySelector(".close").addEventListener("click", function () {
-          card.hidden = true;
+          closeVerificationAndShowAd();
         });
         card.querySelector("#lift-already-answered").addEventListener("click", function () {
           markAnsweredField(currentField);
@@ -937,11 +997,11 @@
           thanks.hidden = false;
           window.setTimeout(function () {
             thanks.textContent = "Thanks for contributing to Global Ski Atlas.";
-            card.hidden = true;
+            closeVerificationAndShowAd();
           }, 2400);
         });
         card.querySelector("#lift-leave-alone").addEventListener("click", function () {
-          try { localStorage.setItem(leaveAloneKey, "true"); } catch (_) {}
+          try { sessionStorage.setItem(leaveAloneKey, "true"); } catch (_) {}
           if (typeof gtag === "function") {
             gtag("event", "lift_verification_leave_alone", {
               world_id: worldId,
@@ -949,7 +1009,7 @@
               field: currentField
             });
           }
-          card.hidden = true;
+          closeVerificationAndShowAd();
         });
 
         answers.addEventListener("click", function (event) {
@@ -1005,7 +1065,9 @@
           answers.replaceChildren();
           questionActions.hidden = true;
           thanks.hidden = false;
-          window.setTimeout(function () { card.hidden = true; }, 1800);
+          window.setTimeout(function () {
+            closeVerificationAndShowAd();
+          }, 1800);
         });
       })();
     </script>
