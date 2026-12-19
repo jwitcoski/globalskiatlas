@@ -33,7 +33,7 @@
       pageId: pageId,
       title: page.englishName || page.title || scene.display_name || "Resort story",
       content: page.content || "",
-      href: "/wiki/resort.html?page=" + encodeURIComponent(pageId)
+      href: "/wiki/r/" + encodeURIComponent(page.urlSlug || pageId) + "/"
     };
   }
 

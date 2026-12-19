@@ -397,7 +397,7 @@
         const keys = wikiNameKeys(w?.name);
         for (const k of keys) {
           const hit = byName.get(k);
-          if (hit?.pageId) return `/wiki/resort.html?page=${encodeURIComponent(hit.pageId)}`;
+          if (hit?.urlSlug || hit?.pageId) return `/wiki/r/${encodeURIComponent(hit.urlSlug || hit.pageId)}/`;
         }
         return "";
       }

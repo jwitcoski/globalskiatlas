@@ -239,10 +239,6 @@
       return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
     }
 
-    function slug(s) {
-      if (!s || typeof s !== 'string') return '';
-      return s.toLowerCase().trim().replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-|-$/g, '') || '';
-    }
     function foldDiacritics(str) { if (str == null || str === '') return ''; return String(str).normalize('NFD').replace(/\p{M}/gu, ''); }
 
     // Same format as resort.html (wiki/js/script.js resortDisplayName): englishName then (title/name)
@@ -252,16 +248,6 @@
       var local = (p.title != null && p.title !== '') ? String(p.title).trim() : ((p.name != null && p.name !== '') ? String(p.name).trim() : '');
       if (en && local && en !== local) return en + ' (' + local + ')';
       return en || local || p.pageId || '';
-    }
-
-    function resortPageSlug(p) {
-      if (p.pageType === 'country' || p.pageType === 'state' || p.pageType === 'continent') return p.pageId;
-      var t = slug(p.title || '');
-      var st = slug(p.state || '');
-      var co = slug(p.country || '');
-      if (st) return t ? t + '-' + st : p.pageId || '';
-      if (co) return t ? t + '-' + co : p.pageId || '';
-      return p.pageId || '';
     }
 
     function renderResults() {
@@ -314,7 +300,7 @@
         if (p.totalLifts) badges.push(p.totalLifts + ' lifts');
         if (p.downhillTrails) badges.push(p.downhillTrails + ' trails');
         if (p.skiableTerrainAcres) badges.push(Math.round(p.skiableTerrainAcres) + ' acres');
-        return '<a class="browse-card" href="/wiki/resort.html?page=' + esc(resortPageSlug(p)) + '">' +
+        return '<a class="browse-card" href="/wiki/r/' + encodeURIComponent(p.urlSlug || p.pageId || '') + '/">' +
           '<div class="browse-card-main"><div class="browse-card-title">' + esc(browseDisplayName(p)) + '</div>' +
           (location ? '<div class="browse-card-location">' + esc(location) + '</div>' : '') + '</div>' +
           (badges.length ? '<div class="browse-card-meta">' + badges.map(function(b){return '<span class="browse-badge">'+esc(b)+'</span>';}).join('') + '</div>' : '') +

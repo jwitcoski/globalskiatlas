@@ -847,6 +847,7 @@
         let rideId = "";
         let winterSportsId = "";
         let wikiPageId = "";
+        let wikiUrlSlug = "";
         let resortFacts = null;
         let resortEssay = "";
         let resortDataReady = false;
@@ -937,6 +938,7 @@
                 });
                 if (page?.winterSportsId) winterSportsId = String(page.winterSportsId);
                 if (page?.pageId) wikiPageId = String(page.pageId);
+                if (page?.urlSlug || page?.pageId) wikiUrlSlug = String(page.urlSlug || page.pageId);
                 const factsRequest = winterSportsId
                   ? fetch("/api/resorts/facts?winterSportsId=" + encodeURIComponent(winterSportsId))
                     .then(function (response) { return response.ok ? response.json() : null; })
@@ -1253,8 +1255,8 @@
           results.hidden = true;
           thanks.textContent = "All available questions have been answered.";
           thanks.hidden = false;
-          wikiCta.hidden = !wikiPageId;
-          if (wikiPageId) wikiCta.href = "/wiki/resort.html?page=" + encodeURIComponent(wikiPageId);
+          wikiCta.hidden = !wikiUrlSlug;
+          if (wikiUrlSlug) wikiCta.href = "/wiki/r/" + encodeURIComponent(wikiUrlSlug) + "/";
           card.hidden = false;
           card.focus();
           renderQuestionSummary().catch(function () {

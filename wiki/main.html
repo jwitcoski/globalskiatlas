@@ -183,7 +183,7 @@
       var cat = p.resortSizeCategory || (p.categorization && p.categorization.size) || '';
       return cat !== 'unknown';
     }
-    function href(p) { return 'resort.html?page=' + encodeURIComponent(p.pageId || ''); }
+    function href(p) { return '/wiki/r/' + encodeURIComponent(p.urlSlug || p.pageId || '') + '/'; }
     function link(p) { return '<a href="' + href(p) + '">' + esc(displayName(p)) + '</a>'; }
     function loc(p) { return [p.state, p.country].filter(Boolean).join(', '); }
     function num(n) { return (Number(n) || 0).toLocaleString(); }

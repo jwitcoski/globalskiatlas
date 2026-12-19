@@ -45,7 +45,7 @@ assert.ok(playable.includes('const allQuestions = params.get("questions") === "a
 assert.ok(playable.includes('function finishQuestion()'));
 assert.ok(playable.includes('function showQuestionComplete()'));
 assert.ok(playable.includes('function renderQuestionSummary()'));
-assert.ok(playable.includes('/wiki/resort.html?page='));
+assert.ok(playable.includes('/wiki/r/" + encodeURIComponent(wikiUrlSlug) + "/"'));
 assert.ok(playable.includes('questions.push(["passes", "Megapass"])'));
 assert.ok(playable.includes('questions.push([fact[0], fact[1].charAt(0)'));
 assert.ok(playable.includes('if (!promptForLift(true)) showQuestionComplete();'));

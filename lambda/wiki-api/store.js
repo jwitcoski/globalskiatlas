@@ -26,6 +26,7 @@ function commentId() {
 }
 
 let slugAliases = null;
+let urlSlugsByPageId = null;
 function loadSlugAliases() {
   if (slugAliases) return slugAliases;
   try {
@@ -36,6 +37,17 @@ function loadSlugAliases() {
   return slugAliases;
 }
 
+function withUrlSlug(page) {
+  if (!page) return page;
+  if (!urlSlugsByPageId) {
+    urlSlugsByPageId = Object.entries(loadSlugAliases()).reduce((out, [urlSlug, pageId]) => {
+      out[pageId] = urlSlug;
+      return out;
+    }, {});
+  }
+  return { ...page, urlSlug: urlSlugsByPageId[page.pageId] || page.pageId };
+}
+
 async function getPage(pageId) {
   if (!pageId) return null;
   const aliases = loadSlugAliases();
@@ -44,13 +56,13 @@ async function getPage(pageId) {
     TableName: tables.pages(),
     Key: { pageId: resolvedId },
   }));
-  if (res.Item) return res.Item;
+  if (res.Item) return withUrlSlug(res.Item);
   if (resolvedId !== pageId) {
     const direct = await docClient.send(new GetCommand({
       TableName: tables.pages(),
       Key: { pageId },
     }));
-    if (direct.Item) return direct.Item;
+    if (direct.Item) return withUrlSlug(direct.Item);
   }
   return null;
 }
@@ -251,7 +263,7 @@ async function listPages() {
   return items
     .filter((item) => item.hidden !== true)
     .map(({ pageId, title, englishName, winterSportsId, country, state, region, resortType, skiableTerrainAcres, totalLifts, downhillTrails, book, resortSizeCategory, pageType }) =>
-      ({ pageId, title, englishName, winterSportsId, country, state, region, resortType, skiableTerrainAcres, totalLifts, downhillTrails, book, resortSizeCategory, pageType }))
+      withUrlSlug({ pageId, title, englishName, winterSportsId, country, state, region, resortType, skiableTerrainAcres, totalLifts, downhillTrails, book, resortSizeCategory, pageType }))
     .sort((a, b) => (a.title || '').localeCompare(b.title || ''));
 }
 

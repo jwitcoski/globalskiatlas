@@ -35,17 +35,18 @@ function buildWikiByName(pages) {
 function wikiHrefFor(w, byName) {
   for (const k of wikiNameKeys(w?.name)) {
     const hit = byName.get(k);
-    if (hit?.pageId) return `/wiki/resort.html?page=${encodeURIComponent(hit.pageId)}`;
+    if (hit?.urlSlug || hit?.pageId) return `/wiki/r/${encodeURIComponent(hit.urlSlug || hit.pageId)}/`;
   }
   return "";
 }
 
 const pages = [
-  { pageId: "montage-mountain-ski-area-pennsylvania", title: "Montage Mountain Ski Area", englishName: "Montage Mountain Ski Area", pageType: "resort" },
+  { pageId: "montage-mountain-ski-area-pennsylvania", urlSlug: "montage-mountain-ski-area-pennsylvania", title: "Montage Mountain Ski Area", englishName: "Montage Mountain Ski Area", pageType: "resort" },
   { pageId: "kvitfjell-oppland", title: "Kvitfjell", pageType: "resort" },
 ];
 const byName = buildWikiByName(pages);
 console.assert(wikiHrefFor({ name: "Montage Mountain" }, byName).includes("montage-mountain-ski-area-pennsylvania"), "montage");
+console.assert(wikiHrefFor({ name: "Montage Mountain" }, byName).startsWith("/wiki/r/"), "canonical path");
 console.assert(wikiHrefFor({ name: "Kvitfjell" }, byName).includes("kvitfjell-oppland"), "kvitfjell");
 console.assert(wikiHrefFor({ name: "Unknown Hill" }, byName) === "", "miss");
 console.assert(wikiNameKeys("Montage Mountain Ski Area").includes("montage mountain"), "strip ski area");

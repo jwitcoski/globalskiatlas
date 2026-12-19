@@ -15,7 +15,7 @@ loadEssay(world, async (url) => {
   urls.push(url);
   return responses.shift();
 }).then((essay) => {
-  assert.equal(essay.href, "/wiki/resort.html?page=montage-mountain");
+  assert.equal(essay.href, "/wiki/r/montage-mountain/");
   assert.equal(essay.content, "A resort essay.");
   assert.match(urls[1], /winterSportsId=45096232/);
   assert.equal(urls[2], "/api/wiki/montage-mountain");
