@@ -111,6 +111,11 @@
       .pin.on { background: #d9534a; transform: scale(1.25); }
       #credit { position: absolute; z-index: 1; right: 8px; bottom: 4px; font-size: 13px; opacity: 0.7; }
       #game-feedback-open { min-height: 44px; margin: 2px 0 8px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 18px "Patrick Hand SC", cursive; cursor: pointer; }
+      #mp-open { display: block; min-height: 44px; margin: 2px 0 8px; padding: 8px 10px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; color: var(--ink); font: 18px "Patrick Hand SC", cursive; text-align: center; text-decoration: none; box-sizing: border-box; }
+      #mp-open small { display: block; margin-top: 2px; font: 15px "Patrick Hand", cursive; }
+      #mp-open.mp-waiting { background: #d7eee8; border-color: #0f766e; }
+      #mp-open.mp-live { background: #f0c24a; border-color: #d9534a; }
+      #mp-open.mp-idle { background: #fff; }
       #game-feedback { width: min(420px, calc(100% - 32px)); max-height: calc(100vh - 32px); border: 3px solid var(--ink); border-radius: 10px; background: var(--paper); color: var(--ink); box-shadow: 6px 6px 0 rgba(35, 48, 58, 0.35); padding: 16px; font-family: "Patrick Hand", "Comic Sans MS", cursive; }
       #game-feedback::backdrop { background: rgba(35, 48, 58, 0.55); }
       #game-feedback h2 { margin: 0 42px 4px 0; font: 26px "Patrick Hand SC", cursive; }
@@ -147,6 +152,7 @@
       <h1>Ski Map Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
       <button type="button" id="game-feedback-open">Suggest a feature or contact us</button>
+      <a id="mp-open" href="https://mp.globalskiatlas.com/">Multiplayer version 0.01<small>Broken but kinda works</small></a>
       <button type="button" id="playable-support-open">Support the site</button>
       <p id="count">Loading playable ski areas…</p>
       <div class="playable-unit-switch" role="group" aria-label="Measurement units">
@@ -687,6 +693,74 @@
         }, { once: true });
         document.body.appendChild(ads);
       }
+    </script>
+    <script>
+      (function() {
+        const btn = document.getElementById('mp-open');
+        const originalTitle = 'Multiplayer version 0.01';
+        const originalSub = 'Broken but kinda works';
+
+        function updateStatus() {
+          fetch('https://mp.globalskiatlas.com/status', { cache: 'no-store' })
+            .then(r => {
+              if (!r.ok) throw new Error('status not ok');
+              return r.json();
+            })
+            .then(data => {
+              const phase = data.phase;
+              const players = data.players;
+              let title, sub;
+              if (players === 0) {
+                title = originalTitle;
+                sub = originalSub;
+              } else if (phase === 'lobby') {
+                if (players === 1) {
+                  title = '1 skier waiting';
+                  sub = 'Join them in the lobby';
+                } else {
+                  title = players + ' skiers waiting';
+                  sub = 'Join the lobby';
+                }
+              } else if (phase === 'countdown' || phase === 'run') {
+                title = 'Race in progress';
+                sub = players + ' skiing — join now';
+              } else if (phase === 'results') {
+                title = 'Race just finished';
+                sub = 'See the lodge';
+              } else {
+                title = originalTitle;
+                sub = originalSub;
+              }
+              btn.textContent = '';
+              btn.appendChild(document.createTextNode(title));
+              const small = document.createElement('small');
+              small.textContent = sub;
+              btn.appendChild(small);
+              btn.classList.remove('mp-waiting', 'mp-live', 'mp-idle');
+              if (players === 0) {
+                btn.classList.add('mp-idle');
+              } else if (phase === 'lobby' && players > 0) {
+                btn.classList.add('mp-waiting');
+              } else if (phase === 'countdown' || phase === 'run') {
+                btn.classList.add('mp-live');
+              } else {
+                btn.classList.add('mp-idle');
+              }
+            })
+            .catch(() => {
+              btn.textContent = '';
+              btn.appendChild(document.createTextNode(originalTitle));
+              const small = document.createElement('small');
+              small.textContent = originalSub;
+              btn.appendChild(small);
+              btn.classList.remove('mp-waiting', 'mp-live');
+              btn.classList.add('mp-idle');
+            });
+        }
+
+        updateStatus();
+        setInterval(updateStatus, 5000);
+      })();
     </script>
   </body>
 </html>
