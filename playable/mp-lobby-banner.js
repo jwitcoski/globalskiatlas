@@ -48,7 +48,12 @@
     return banner;
   }
 
-  function labelFor(players) {
+  function labelFor(data) {
+    const players = data.players;
+    if (data.phase === "countdown") {
+      if (players === 1) return "A multiplayer race is starting. Click to join.";
+      return players + " skiers are starting a multiplayer race. Click to join.";
+    }
     if (players === 1) return "1 skier is waiting in the multiplayer lobby. Click to join.";
     return players + " skiers are waiting in the multiplayer lobby. Click to join.";
   }
@@ -60,7 +65,7 @@
         return r.json();
       })
       .then(function (data) {
-        const waiting = Boolean(data && data.waiting && data.players >= 1 && data.phase === "lobby");
+        const waiting = Boolean(data && data.waiting && data.players >= 1 && (data.phase === "lobby" || data.phase === "countdown"));
         if (!waiting) {
           dismissed = false;
           if (banner) banner.classList.remove("show");
@@ -69,7 +74,7 @@
         }
         if (dismissed) return;
         const el = ensureBanner();
-        el.querySelector("#mp-lobby-banner-link").textContent = labelFor(data.players);
+        el.querySelector("#mp-lobby-banner-link").textContent = labelFor(data);
         el.classList.add("show");
         document.body.classList.add("mp-lobby-banner-on");
       })

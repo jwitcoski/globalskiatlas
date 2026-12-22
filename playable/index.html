@@ -722,7 +722,10 @@
                   title = players + ' skiers waiting';
                   sub = 'Join the lobby';
                 }
-              } else if (phase === 'countdown' || phase === 'run') {
+              } else if (phase === 'countdown') {
+                title = 'Race starting';
+                sub = players + ' in the lodge — join now';
+              } else if (phase === 'run') {
                 title = 'Race in progress';
                 sub = players + ' skiing — join now';
               } else if (phase === 'results') {
