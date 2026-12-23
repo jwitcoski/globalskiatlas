@@ -1,11 +1,8 @@
 import { spawn } from "node:child_process";
-import { mkdirSync } from "node:fs";
 import { chromium } from "playwright";
 
 const port = 3010;
 const baseUrl = `http://localhost:${port}`;
-const artifactDir = "test-artifacts/clay";
-mkdirSync(artifactDir, { recursive: true });
 
 function sleep(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -90,7 +87,6 @@ try {
   await page.locator(".hero-montage-stage canvas").waitFor({ state: "visible", timeout: 15000 });
   await page.waitForFunction(() => document.querySelector("#hero-3d")?.classList.contains("is-webgl-ready"), null, { timeout: 25000 }).catch(() => {});
   await page.waitForTimeout(5000);
-  await page.screenshot({ path: `${artifactDir}/clay-loaded.png`, fullPage: false });
 
   const webglReady = await page.evaluate(() => document.querySelector("#hero-3d")?.classList.contains("is-webgl-ready"));
   if (webglReady) {
@@ -100,11 +96,9 @@ try {
       if (!/Average slope\s+\d+% \(\d+°\)/.test(trail.text)) {
         throw new Error(`Trail selection has no terrain slope metrics: ${trail.text}`);
       }
-      await page.screenshot({ path: `${artifactDir}/trail-selected.png`, fullPage: false });
       await page.locator("[data-clay-entity-close]").click();
       const lift = await clickEntity(page, "LIFT");
       if (!/^\d+$/.test(lift.osmId || "")) throw new Error("Lift selection has no internal OSM ID");
-      await page.screenshot({ path: `${artifactDir}/lift-selected.png`, fullPage: false });
     } catch (pickErr) {
       console.warn("Clay entity pick skipped:", pickErr.message);
     }

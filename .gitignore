@@ -30,6 +30,9 @@ wiki-index.json
 .env.*.local
 project.local.properties
 
+# Local smoke-test screenshots
+test-artifacts/
+
 # Gameplay trailer capture output
 playable/trailer.webm
 playable/trailer-status.json
