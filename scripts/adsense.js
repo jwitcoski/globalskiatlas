@@ -16,6 +16,12 @@
     return host === "localhost" || host === "127.0.0.1";
   }
 
+  function whenAdsAllowed(fn) {
+    var guard = root.gsaBotGuard;
+    if (guard && typeof guard.whenReady === "function") guard.whenReady(fn);
+    else fn();
+  }
+
   function validSlot(value) {
     return /^\d{6,20}$/.test(String(value || ""));
   }
@@ -28,6 +34,7 @@
 
   function ensureScript() {
     if (isLocal()) return Promise.resolve(false);
+    if (root.gsaBotGuard && root.gsaBotGuard.hold && root.gsaBotGuard.hold()) return Promise.resolve(false);
     if (scriptPromise) return scriptPromise;
     scriptPromise = new Promise(function (resolve, reject) {
       var existing = doc.querySelector("#gsa-adsense-script, script[src*='/pagead/js/adsbygoogle.js']");
@@ -55,6 +62,10 @@
     var key = container && container.getAttribute("data-gsa-ad");
     var slot = SLOT_IDS[key];
     if (!container || !validSlot(slot) || container.dataset.gsaAdMounted === "true") return;
+    if (root.gsaBotGuard && root.gsaBotGuard.hold && root.gsaBotGuard.hold()) {
+      whenAdsAllowed(function () { render(container); });
+      return;
+    }
     container.dataset.gsaAdMounted = "true";
     return ensureScript().then(function (loaded) {
       if (!loaded || container.dataset.gsaAdRequested === "true") return;
@@ -95,6 +106,10 @@
 
   function init() {
     if (observer) return;
+    if (root.gsaBotGuard && typeof root.gsaBotGuard.whenReady === "function" && root.gsaBotGuard.hold()) {
+      whenAdsAllowed(init);
+      return;
+    }
     preventNavigationVignettes();
     var containers = Array.prototype.slice.call(doc.querySelectorAll("[data-gsa-ad]"));
     containers.forEach(function (container) {

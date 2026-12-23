@@ -1,19 +1,8 @@
 <!DOCTYPE HTML>
 <html lang="en">
 <head>
-  <!-- Google Analytics -->
-  <script>
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-      window['ga-disable-G-KJGNL3KJL0'] = true;
-    }
-  </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-KJGNL3KJL0');
-  </script>
+  <script src="../scripts/bot-guard.js"></script>
+  <script>gsaBootGa();</script>
   <!-- Travelpayouts affiliate -->
   <script data-cmp-ab="2">
     (function () {
@@ -38,7 +27,7 @@
   </script>
   <meta charset="UTF-8"/>
   <meta name="google-adsense-account" content="ca-pub-4372859798489282">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
+  <script>gsaLoadAdSense();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>Ski Atlas – Resort Wiki</title>
   <meta name="robots" content="noindex,follow" />

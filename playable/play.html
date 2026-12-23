@@ -1,19 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
+  <script src="../scripts/bot-guard.js"></script>
     <meta charset="UTF-8" />
     <meta name="google-adsense-account" content="ca-pub-4372859798489282">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){ dataLayer.push(arguments); }
-      gtag('js', new Date());
       var world = new URLSearchParams(location.search).get("world") || "";
-      gtag('config', 'G-KJGNL3KJL0', {
+      gsaBootGa({
         page_title: world ? ("Ride · " + world.replace(/_/g, " ")) : "Ski game"
+      }, function () {
+        if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "ride" });
       });
-      if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "ride" });
     </script>
     <script>
       function playableSessionId() {

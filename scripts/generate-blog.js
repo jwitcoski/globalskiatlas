@@ -23,13 +23,7 @@ const converter = new showdown.Converter({
 });
 
 const GA = `<!-- Google Analytics -->
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-KJGNL3KJL0');
-  </script>
+  <script>gsaBootGa();</script>
   <!-- Travelpayouts affiliate -->
   <script data-cmp-ab="2">
     (function () {
@@ -166,8 +160,9 @@ function siteFooter() {
 function headBlock({ title, description, canonical, type }) {
   const ogType = type || 'article';
   return `<meta charset="UTF-8" />
+  <script src="../scripts/bot-guard.js"></script>
   <meta name="google-adsense-account" content="ca-pub-4372859798489282">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
+  <script>gsaLoadAdSense();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   ${GA}
   <title>${escapeHtml(title)} – Global Ski Atlas Blog</title>

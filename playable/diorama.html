@@ -1,19 +1,17 @@
 <!doctype html>
 <html lang="en">
   <head>
+  <script src="../scripts/bot-guard.js"></script>
     <meta charset="UTF-8" />
     <meta name="google-adsense-account" content="ca-pub-4372859798489282">
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){ dataLayer.push(arguments); }
-      gtag('js', new Date());
       var world = new URLSearchParams(location.search).get("world") || "";
-      gtag('config', 'G-KJGNL3KJL0', {
+      gsaBootGa({
         page_title: world ? ("Diorama · " + world.replace(/_/g, " ")) : "Ski diorama"
+      }, function () {
+        if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "diorama" });
       });
-      if (world) gtag("event", "playable_resort", { world_id: world, play_surface: "diorama" });
     </script>
     <script>
       (function () {
@@ -49,7 +47,19 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Patrick+Hand+SC&family=Patrick+Hand&display=swap" rel="stylesheet" />
-    <script type="module" crossorigin src="./assets/diorama-wzciB8893.js"></script>
+    <script>
+      (function () {
+        function loadDiorama() {
+          var script = document.createElement("script");
+          script.type = "module";
+          script.crossOrigin = "anonymous";
+          script.src = "./assets/diorama-wzciB8893.js";
+          document.head.appendChild(script);
+        }
+        if (window.gsaBotGuard) window.gsaBotGuard.whenReady(loadDiorama);
+        else loadDiorama();
+      })();
+    </script>
     <link rel="modulepreload" crossorigin href="./assets/GLTFLoader-ZQPYWCkq.js">
     <link rel="modulepreload" crossorigin href="./assets/names-rQ4i12J3.js">
     <link rel="stylesheet" crossorigin href="./assets/names-Dptv4clm.css">

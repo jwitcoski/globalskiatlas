@@ -6,6 +6,8 @@ const source = fs.readFileSync("scripts/adsense.js", "utf8");
 const wikiResort = fs.readFileSync("wiki/resort.html", "utf8");
 assert.ok(wikiResort.includes('data-gsa-ad="wiki"'));
 assert.ok(wikiResort.includes('scripts/adsense.js'));
+assert.ok(wikiResort.includes('scripts/bot-guard.js'));
+assert.ok(wikiResort.includes('gsaLoadAdSense()'));
 assert.ok(wikiResort.includes('css/ads.css'));
 assert.ok(wikiResort.indexOf('resort-map-clay') < wikiResort.indexOf('data-gsa-ad="wiki"'));
 const playable = fs.readFileSync("playable/play.html", "utf8");

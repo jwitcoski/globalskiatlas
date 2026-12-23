@@ -1,22 +1,11 @@
 <!doctype html>
 <html lang="en">
     <head>
+  <script src="scripts/bot-guard.js"></script>
         <meta charset="UTF-8" />
         <meta name="google-adsense-account" content="ca-pub-4372859798489282">
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <!-- Google Analytics -->
-        <script>
-            if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-                window['ga-disable-G-KJGNL3KJL0'] = true;
-            }
-        </script>
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
-        <script>
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){ dataLayer.push(arguments); }
-            gtag('js', new Date());
-            gtag('config', 'G-KJGNL3KJL0');
-        </script>
+  <script>gsaBootGa();</script>
         <title>Global Ski Atlas – The mountain next door, in 3D</title>
         <meta name="description" content="See the ski hill nearest you in 3D, then wander to the Alps, Japan, or a local day with the kids." />
         <link

@@ -447,21 +447,11 @@ function renderPage(page, ctx) {
   return `<!DOCTYPE HTML>
 <html lang="en">
 <head>
-  <script>
-    if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
-      window['ga-disable-G-KJGNL3KJL0'] = true;
-    }
-  </script>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-KJGNL3KJL0"></script>
-  <script>
-    window.dataLayer = window.dataLayer || [];
-    function gtag(){ dataLayer.push(arguments); }
-    gtag('js', new Date());
-    gtag('config', 'G-KJGNL3KJL0');
-  </script>
+  <script src="/scripts/bot-guard.js"></script>
+  <script>gsaBootGa();</script>
   <meta charset="UTF-8"/>
   <meta name="google-adsense-account" content="ca-pub-4372859798489282">
-  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-4372859798489282" crossorigin="anonymous"></script>
+  <script>gsaLoadAdSense();</script>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <title>${esc(title)}</title>
 ${robots}  <meta name="description" content="${esc(desc)}" />
