@@ -583,7 +583,7 @@
         async function startHero3d() {
           if (started) return;
           started = true;
-          const { initHeroMontageMap } = await import("./scripts/hero-montage-map.js?v=129");
+          const { initHeroMontageMap } = await import("./scripts/hero-montage-map.js?v=131");
           initHeroMontageMap(mount);
         }
         embed.addEventListener(
@@ -612,7 +612,7 @@
         }
       }
     </script>
-    <script type="module" src="scripts/home-search.js?v=5"></script>
+    <script type="module" src="scripts/home-search.js?v=6"></script>
     <script type="module">
         import { fetchSkiAreaCatalog, loadPmtilesLayerFeatures } from './scripts/pmtiles-core.js';
         (async function () {

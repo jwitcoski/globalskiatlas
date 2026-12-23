@@ -2,7 +2,7 @@
  * Road Trip Ski Map – MapLibre GL JS entry point.
  * Used by TripPlannerMap.html and TravelMap.html.
  */
-import { initSkiResortMap }    from './ski-resort-map-ml.js?v=36';
+import { initSkiResortMap }    from './ski-resort-map-ml.js?v=37';
 import { initRoadTripPlanner } from './road-trip-planner-ml.js?v=8';
 import { initBasemapSwitcher } from './basemap-switcher.js?v=2';
 

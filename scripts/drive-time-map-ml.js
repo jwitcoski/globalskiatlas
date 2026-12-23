@@ -5,7 +5,7 @@
  * Entry for DriveTimeMap.html.
  */
 import { config } from './map-config.js?v=mb5';
-import { initSkiResortMap } from './ski-resort-map-ml.js?v=36';
+import { initSkiResortMap } from './ski-resort-map-ml.js?v=37';
 import { escapeHtml } from './utils.js';
 import { matchesResort, onPassFilterChange } from './pass-filter.js';
 

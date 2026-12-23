@@ -22,8 +22,6 @@ jobs:
       - run: npm run build:tailwind
       - run: npm run build:blog
       - run: node scripts/generate-wiki-pages.check.js
-      - name: Generate static wiki pages
-        run: node scripts/generate-wiki-pages.js --all
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v4
@@ -31,6 +29,14 @@ jobs:
           aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
           aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
           aws-region: us-east-1
+
+      - name: Publish static wiki index
+        run: |
+          python3 -m pip install boto3
+          python3 scripts/publish-wiki-index.py --upload
+
+      - name: Generate static wiki pages
+        run: node scripts/generate-wiki-pages.js --all
 
       - name: Setup AWS SAM
         uses: aws-actions/setup-sam@v2
@@ -82,7 +88,9 @@ jobs:
             --exclude "playable-old/*" \
             --exclude "cloudfront-functions/*" \
             --exclude "resort-jobs/status.json" \
-            --exclude "ai-copy/status.json"
+            --exclude "ai-copy/status.json" \
+            --exclude "wiki-index.json" \
+            --exclude "clay_scenes/*"
 
       # CloudFront auto-compress skips application/geo+json; pre-gzip so browsers get Content-Encoding.
       - name: Pre-compress JSON and GeoJSON for CloudFront
@@ -90,7 +98,7 @@ jobs:
           python3 <<'PY'
           import gzip, os, subprocess, tempfile
           root = "."
-          skip_dirs = {".git", ".github", "node_modules", "docs", "playable-old", "cloudfront-functions"}
+          skip_dirs = {".git", ".github", "node_modules", "docs", "playable-old", "cloudfront-functions", "clay_scenes"}
           uploaded = 0
           for dirpath, dirnames, filenames in os.walk(root):
               dirnames[:] = [d for d in dirnames if d not in skip_dirs and not d.startswith(".")]
@@ -192,8 +200,17 @@ jobs:
                   playable = copy.deepcopy(wiki)
                   playable["PathPattern"] = "api/playable*"
                   items.append(playable)
-                  cache_behaviors["Items"] = items
-                  cache_behaviors["Quantity"] = len(items)
+          clay = next((b for b in items if b.get("PathPattern") == "/clay_scenes/*"), None)
+          if clay:
+              import copy
+              for pattern, compress in (("/pmtiles/*", False), ("/game_play/*", True)):
+                  if not any(b.get("PathPattern") == pattern for b in items):
+                      extra = copy.deepcopy(clay)
+                      extra["PathPattern"] = pattern
+                      extra["Compress"] = compress
+                      items.append(extra)
+          cache_behaviors["Items"] = items
+          cache_behaviors["Quantity"] = len(items)
           cfg["CustomErrorResponses"] = {
               "Quantity": 2,
               "Items": [

@@ -53,6 +53,25 @@ export function loadReadySceneIds() {
   return readySceneIdsPromise;
 }
 
+export async function claySceneIsReady(id) {
+  const key = String(id || "");
+  if (!key) return false;
+  try {
+    const ids = await loadReadySceneIds();
+    return ids.has(key);
+  } catch (err) {
+    console.warn("[clay] scene index failed", err);
+    try {
+      const res = await fetch(
+        new URL(`/clay_scenes/${encodeURIComponent(key)}/scene-manifest.json`, location.origin),
+      );
+      return res.ok;
+    } catch {
+      return false;
+    }
+  }
+}
+
 let meshLoadChain = Promise.resolve();
 
 export async function loadHomepageMesh(base) {

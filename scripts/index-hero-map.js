@@ -1,7 +1,7 @@
 /**
  * Homepage hero map – waits for layout, then resizes after GSAP reveal.
  */
-import { initSkiResortMap } from './ski-resort-map-ml.js?v=32';
+import { initSkiResortMap } from './ski-resort-map-ml.js?v=33';
 import { initBasemapSwitcher } from './basemap-switcher.js?v=2';
 
 function whenLayoutReady() {

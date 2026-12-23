@@ -356,7 +356,7 @@ let queueRes = await fetch('/api/pass-review/queue');
 if (!queueRes.ok) {
   queueRes = await fetch('./data/passes/reports/review-queue.json');
 }
-const wikiRes = await fetch('/api/wiki/index');
+const wikiRes = await fetch('/wiki-index.json');
 if (!queueRes.ok) {
   leftEl.innerHTML = '<p class="empty">Pass review queue is missing from this deploy.</p>';
   throw new Error('no queue');

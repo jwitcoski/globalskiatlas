@@ -280,7 +280,7 @@ export async function initSkiResortMap(options = {}) {
       return [];
     });
   const clayP = fetchClayCatalog().catch(() => []);
-  const wikiP = fetch('/api/wiki/index', { cache: 'no-store' })
+  const wikiP = fetch('/wiki-index.json')
     .then((wikiResp) => (wikiResp.ok ? wikiResp.json() : { pages: [] }))
     .then((wikiData) => (wikiData.pages || []).filter((p) => {
       const pt = p.pageType || '';

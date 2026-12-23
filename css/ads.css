@@ -33,6 +33,13 @@
   display: block;
 }
 
+.resort-entry .gsa-ad,
+.wiki-portal .gsa-ad,
+.browse-page .gsa-ad,
+main .gsa-ad {
+  width: min(100% - 1.5rem, 970px);
+}
+
 .gsa-ad--playable {
   margin: 0.75rem 0 0;
   padding: 0.5rem;

@@ -196,6 +196,11 @@ function rateLimitByIp(action, maxPerMinute) {
 // --- Wiki API handlers (used for both /wiki and /api/wiki) --------------------
 async function handleWikiIndex(req, res) {
   try {
+    const staticPath = path.join(__dirname, 'wiki-index.json');
+    if (fs.existsSync(staticPath)) {
+      res.set('Content-Type', 'application/json; charset=utf-8');
+      return res.sendFile(staticPath);
+    }
     const pages = await wikiStore.listPages();
     res.json({ pages });
   } catch (err) {
@@ -337,6 +342,7 @@ app.get('/auth/config', (req, res) => {
 });
 
 // Explicit routes so GET /api/wiki and GET /api/wiki/index both return the index
+app.get('/wiki-index.json', handleWikiIndex);
 app.get('/api/wiki/index', handleWikiIndex);
 app.get('/api/wiki', handleWikiIndex);
 
@@ -1002,6 +1008,19 @@ app.head(/^\/clay_scenes\/.*/, (req, res) => {
     return res.sendFile(localPath);
   }
   proxyS3Prefix('clay_scenes', req, res);
+});
+
+app.get(/^\/pmtiles\/.*/, (req, res) => {
+  proxyS3Prefix('pmtiles', req, res);
+});
+app.head(/^\/pmtiles\/.*/, (req, res) => {
+  proxyS3Prefix('pmtiles', req, res);
+});
+app.get(/^\/game_play\/.*/, (req, res) => {
+  proxyS3Prefix('game_play', req, res);
+});
+app.head(/^\/game_play\/.*/, (req, res) => {
+  proxyS3Prefix('game_play', req, res);
 });
 
 /* Legacy alias while old links/caches clear. */

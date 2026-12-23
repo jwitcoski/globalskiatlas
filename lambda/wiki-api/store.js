@@ -4,6 +4,8 @@
  */
 const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
 const { DynamoDBDocumentClient, GetCommand, PutCommand, UpdateCommand, QueryCommand, ScanCommand } = require('@aws-sdk/lib-dynamodb');
+const { S3Client, GetObjectCommand } = require('@aws-sdk/client-s3');
+const zlib = require('zlib');
 
 const prefix = process.env.DYNAMODB_TABLE_PREFIX || 'atlas';
 const region = process.env.AWS_REGION || 'us-east-1';
@@ -244,7 +246,39 @@ async function addComment(pageId, userId, content, parentCommentId, userDisplayN
   return comment;
 }
 
+async function streamToBuffer(body) {
+  if (!body) return Buffer.alloc(0);
+  if (Buffer.isBuffer(body)) return body;
+  if (typeof body.transformToByteArray === 'function') {
+    return Buffer.from(await body.transformToByteArray());
+  }
+  const chunks = [];
+  for await (const chunk of body) chunks.push(Buffer.from(chunk));
+  return Buffer.concat(chunks);
+}
+
+async function readStaticIndex() {
+  const bucket = process.env.WIKI_INDEX_BUCKET || 'globalskiatlas.com';
+  const key = process.env.WIKI_INDEX_KEY || 'wiki-index.json';
+  try {
+    const s3 = new S3Client({ region });
+    const obj = await s3.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    let raw = await streamToBuffer(obj.Body);
+    if ((obj.ContentEncoding || '').toLowerCase() === 'gzip' || (raw.length >= 2 && raw[0] === 0x1f && raw[1] === 0x8b)) {
+      raw = zlib.gunzipSync(raw);
+    }
+    const data = JSON.parse(raw.toString('utf8'));
+    const pages = Array.isArray(data) ? data : data && data.pages;
+    return Array.isArray(pages) ? pages : null;
+  } catch (err) {
+    console.warn('wiki index S3 read failed, scanning DynamoDB', err && err.message);
+    return null;
+  }
+}
+
 async function listPages() {
+  const cached = await readStaticIndex();
+  if (cached) return cached;
   const items = [];
   let lastKey;
   do {

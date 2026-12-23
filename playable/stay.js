@@ -1,6 +1,6 @@
 // Fills every [data-stay-link] with a Stay22 hotel search for the current ?world=.
 (function () {
-  var GP = "https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com/game_play/";
+  var GP = location.origin + "/game_play/";
 
   function stayHref(w, campaign) {
     var inDay = new Date();

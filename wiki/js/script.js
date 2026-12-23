@@ -331,7 +331,7 @@ function ensureResortClayMounted() {
       RESORT_CLAY_REGION_ID = regionId;
       showResortClaySoon(false);
       embed.hidden = false;
-      return import('/scripts/hero-montage-map.js?v=116').then(function (mod) {
+      return import('/scripts/hero-montage-map.js?v=118').then(function (mod) {
         if (RESORT_CLAY_REGION_ID !== regionId) return null;
         return mod.initHeroMontageMap(stage, {
           regionMode: true,
@@ -394,7 +394,7 @@ function ensureResortClayMounted() {
     showResortClaySoon(false);
     embed.hidden = false;
 
-    return import('/scripts/hero-montage-map.js?v=116').then(function (mod) {
+    return import('/scripts/hero-montage-map.js?v=118').then(function (mod) {
       if (RESORT_CLAY_WINTER_ID !== wsId) return null;
       return mod.initHeroMontageMap(stage, { resortId: resortId, lockResort: true });
     }).then(function (api) {
@@ -903,7 +903,7 @@ function loadRegionList(page) {
   if (titleEl) titleEl.textContent = sectionTitle;
   bodyEl.innerHTML = '<p class="resort-workflow-hint">Loading…</p>';
   sectionEl.style.display = '';
-  fetch('/api/wiki/index', { cache: 'no-store' })
+  fetch('/wiki-index.json')
     .then(function (r) { return r.ok ? r.json() : Promise.reject(new Error('Index failed')); })
     .then(function (data) {
       var pages = data.pages || [];

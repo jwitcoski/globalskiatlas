@@ -3,6 +3,11 @@ const fs = require("fs");
 const vm = require("vm");
 
 const source = fs.readFileSync("scripts/adsense.js", "utf8");
+const wikiResort = fs.readFileSync("wiki/resort.html", "utf8");
+assert.ok(wikiResort.includes('data-gsa-ad="wiki"'));
+assert.ok(wikiResort.includes('scripts/adsense.js'));
+assert.ok(wikiResort.includes('css/ads.css'));
+assert.ok(wikiResort.indexOf('resort-map-clay') < wikiResort.indexOf('data-gsa-ad="wiki"'));
 const playable = fs.readFileSync("playable/play.html", "utf8");
 assert.ok(playable.includes('const sponsorBreakSeconds = 5 * 60;'));
 assert.ok(playable.includes('const sponsorIdleSeconds = 30;'));
@@ -93,7 +98,7 @@ vm.runInNewContext(source, { window, document, console, Promise, URL });
 
 assert.deepStrictEqual(
   Object.assign({}, window.gsaAds.configure()),
-  { home: "9549232005", blog: "7016090513", playable: "7162741810" },
+  { home: "9549232005", blog: "7016090513", wiki: "7016090513", playable: "7162741810" },
 );
 assert.strictEqual(window.gsaAds.configure({ home: "bad-slot" }).home, "bad-slot");
 const invalid = { dataset: {}, getAttribute() { return "home"; } };

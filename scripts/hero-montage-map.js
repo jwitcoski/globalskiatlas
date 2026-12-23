@@ -12,12 +12,12 @@ import { createClayEntityTooltip } from "./clay/entity-tooltip.js";
 import {
   loadCatalog,
   loadHomepageMesh as loadTerrainScene,
-  loadReadySceneIds,
+  claySceneIsReady,
   findReadyRegionByPageId,
   loadRegionCatalog,
   loadVectors as loadSceneVectors,
   yieldFrame as waitForFrame,
-} from "./clay/scene-loader.js?v=13";
+} from "./clay/scene-loader.js?v=14";
 import { rankedNearestClayResorts, lookupIpLocation } from "./clay/nearest-resort.js";
 import {
   loadPassAffiliations,
@@ -724,12 +724,7 @@ export async function initHeroMontageMap(container, options = {}) {
   async function sceneReady(id) {
     if (!id) return false;
     if (sceneOk.has(id)) return sceneOk.get(id);
-    const pending = loadReadySceneIds()
-      .then((ids) => ids.has(String(id)))
-      .catch((err) => {
-        console.warn("[hero-montage-map] scene index failed", err);
-        return false;
-      });
+    const pending = claySceneIsReady(id);
     sceneOk.set(id, pending);
     const ok = await pending;
     sceneOk.set(id, ok);
@@ -871,7 +866,7 @@ export async function initHeroMontageMap(container, options = {}) {
   let wikiIndexPromise = null;
   function loadWikiIndex() {
     if (!wikiIndexPromise) {
-      wikiIndexPromise = fetch("/api/wiki/index", { cache: "no-store" })
+      wikiIndexPromise = fetch("/wiki-index.json")
         .then((r) => {
           if (!r.ok) throw new Error(`wiki index ${r.status}`);
           return r.json();

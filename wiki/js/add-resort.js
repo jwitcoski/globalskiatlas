@@ -71,7 +71,7 @@
 
     function loadCatalog() {
       if (!catalog) {
-        catalog = fetch('/api/wiki/index', { headers: { Accept: 'application/json' } })
+        catalog = fetch('/wiki-index.json', { headers: { Accept: 'application/json' } })
           .then(function (resp) {
             if (!resp.ok) throw new Error('index');
             return resp.json();

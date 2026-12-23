@@ -364,7 +364,7 @@
       const $ = (id) => document.getElementById(id);
       const params = new URLSearchParams(location.search);
 
-      const GP = params.get("data") || "https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com/game_play/";
+      const GP = params.get("data") || (location.origin + "/game_play/");
 
       function foldName(s) {
         return String(s || "")
@@ -412,7 +412,7 @@
       Promise.all([
         fetch("./data/worlds.json").then((r) => r.json()).catch(() => []),
         fetch(GP + "worlds.json").then((r) => r.json()).then((j) => j.resorts || []).catch(() => []),
-        fetch("/api/wiki/index", { cache: "no-store" })
+        fetch("/wiki-index.json")
           .then((r) => (r.ok ? r.json() : { pages: [] }))
           .then((j) => (Array.isArray(j) ? j : j.pages || []))
           .catch(() => []),

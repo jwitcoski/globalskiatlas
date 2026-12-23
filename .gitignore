@@ -22,6 +22,7 @@ Thumbs.db
 # Generated wiki HTML (rebuilt on deploy)
 wiki/r/
 sitemap-wiki.xml
+wiki-index.json
 
 # Env and secrets
 .env

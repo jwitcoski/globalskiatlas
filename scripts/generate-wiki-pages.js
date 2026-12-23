@@ -471,6 +471,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
   <link rel="stylesheet" href="/css/index.css" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.11.3/font/bootstrap-icons.min.css" integrity="sha512-dPXYcDub/aeb08c63jRq/k6GaKccl256JQy/AnOq7CAnEZ9FzSL9wSbcZkMp4R26vBsMLFYH4kQ67/bbV8XaCQ==" crossorigin="anonymous" referrerpolicy="no-referrer" />
   <link rel="stylesheet" href="/wiki/css/style.css?v=15"/>
+  <link rel="stylesheet" href="/css/ads.css"/>
   <link rel="stylesheet" href="/css/map-popups.css?v=4"/>
   <link rel="stylesheet" href="/css/index-hero-montage.css?v=59"/>
   <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.7.3/dist/maplibre-gl.css">
@@ -549,6 +550,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
         ${related}
       </div>
     </div>
+    <aside class="gsa-ad" data-gsa-ad="wiki" aria-label="Advertisement" hidden></aside>
   </article>
   <script type="application/json" id="wiki-page-data">${JSON.stringify(pageJson)}</script>
   <script>
@@ -599,7 +601,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
       window.toggleHeader = toggleHeader;
     })();
   </script>
-  <script src="/wiki/js/script.js?v=60"></script>
+  <script src="/wiki/js/script.js?v=62"></script>
   <script src="/wiki/js/harvested-facts.js?v=9"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
@@ -614,6 +616,7 @@ ${robots}  <meta name="description" content="${esc(desc)}" />
     });
   </script>
   <script src="/scripts/site-nav.js?v=8" defer></script>
+  <script src="/scripts/adsense.js" defer></script>
   <script src="/scripts/gsa-events.js"></script>
 </body>
 </html>
@@ -668,9 +671,22 @@ async function main() {
   const all = args.includes('--all');
   const apiIdx = args.indexOf('--api');
   const apiBase = (apiIdx >= 0 ? args[apiIdx + 1] : '') || SITE;
-  const indexUrl = apiBase.replace(/\/$/, '') + '/api/wiki/index';
-  process.stderr.write('Fetching ' + indexUrl + '\n');
-  const indexData = await fetchJson(indexUrl);
+  const localIndex = path.join(ROOT, 'wiki-index.json');
+  let indexData;
+  if (fs.existsSync(localIndex)) {
+    process.stderr.write('Reading ' + localIndex + '\n');
+    indexData = JSON.parse(fs.readFileSync(localIndex, 'utf8'));
+  } else {
+    const indexUrl = apiBase.replace(/\/$/, '') + '/wiki-index.json';
+    process.stderr.write('Fetching ' + indexUrl + '\n');
+    try {
+      indexData = await fetchJson(indexUrl);
+    } catch (err) {
+      const fallbackUrl = apiBase.replace(/\/$/, '') + '/api/wiki/index';
+      process.stderr.write('Fetching ' + fallbackUrl + '\n');
+      indexData = await fetchJson(fallbackUrl);
+    }
+  }
   const indexPages = indexData.pages || [];
   const selected = selectPages(indexPages, { all });
   process.stderr.write('Selected ' + selected.length + ' pages\n');

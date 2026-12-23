@@ -869,7 +869,7 @@
         const answeredKey = "gsa-answered-facts:" + worldId;
         const essayAnsweredKey = "gsa-essay-rated:" + worldId;
         const leaveAloneKey = "gsa-lift-verification-opt-out";
-        const gameDataBase = params.get("data") || "https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com/game_play/";
+        const gameDataBase = params.get("data") || (location.origin + "/game_play/");
 
         if (allQuestions) document.documentElement.classList.add("question-flow-only");
 
@@ -922,7 +922,7 @@
           .then(function (worldsBySource) {
             const world = worldsBySource.flat().find(function (item) { return item.id === worldId; });
             if (world && world.name) resortName = world.name;
-            return fetch("/api/wiki/index")
+            return fetch("/wiki-index.json")
               .then(function (response) { return response.ok ? response.json() : null; })
               .then(function (index) {
                 const normalizeName = function (name) {

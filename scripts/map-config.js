@@ -9,20 +9,23 @@ export const OPENFREEMAP_STYLES = {
 const MAPBOX_ACCESS_TOKEN = '';
 
 const S3_OUTPUT = 'https://globalskiatlas-backend-k8s-output.s3.us-east-1.amazonaws.com';
+const SITE_OUTPUT = (typeof location !== 'undefined' && /^https?:$/.test(location.protocol))
+  ? location.origin
+  : 'https://globalskiatlas.com';
 
 export const config = {
   OPENFREEMAP_STYLES,
   MAPBOX_ACCESS_TOKEN,
 
   // ── PMTiles (Planetiler — all map display) ───────────────────────────────
-  PMTILES_OVERVIEW_URL: `${S3_OUTPUT}/pmtiles/ski_overview.pmtiles`,
-  PMTILES_RESORT_URL:   `${S3_OUTPUT}/pmtiles/ski_resort_detail.pmtiles`,
+  PMTILES_OVERVIEW_URL: `${SITE_OUTPUT}/pmtiles/ski_overview.pmtiles`,
+  PMTILES_RESORT_URL:   `${SITE_OUTPUT}/pmtiles/ski_resort_detail.pmtiles`,
 
   // Main-map dots. Written by the one-resort job from combined ski_areas_analyzed.
   SKI_AREAS_ANALYZED_GEOJSON_URL: `${S3_OUTPUT}/combined/ski_areas_analyzed.geojson`,
 
   // ── Playable 3D ski game (worlds list; per-resort data lives under the same prefix)
-  GAME_PLAY_WORLDS_URL: `${S3_OUTPUT}/game_play/worlds.json`,
+  GAME_PLAY_WORLDS_URL: `${SITE_OUTPUT}/game_play/worlds.json`,
 
   // ── GeoParquet (D3 comparison/tier tools — full geometries, not map tiles) ─
   PARQUET_SKI_AREAS_ANALYZED_URL: `${S3_OUTPUT}/combined/ski_areas_analyzed.parquet`,

@@ -5,6 +5,7 @@
   var SLOT_IDS = {
     home: "9549232005",
     blog: "7016090513",
+    wiki: "7016090513",
     playable: "7162741810",
   };
   var scriptPromise = null;

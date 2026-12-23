@@ -415,6 +415,12 @@ async function main() {
     try { fs.unlinkSync(filePath); } catch (_) {}
   }
   console.log('Done. Table:', tableName);
+  const { spawnSync } = require('child_process');
+  const py = process.platform === 'win32' ? 'python' : 'python3';
+  const rebuilt = spawnSync(py, [path.join(__dirname, 'publish-wiki-index.py'), '--upload'], { stdio: 'inherit' });
+  if (rebuilt.status) {
+    throw new Error('wiki index publish failed');
+  }
 }
 
 main().catch((err) => {

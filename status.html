@@ -1535,7 +1535,7 @@
     localStorage.setItem('ops-theme', next); applyTheme(next);
   });
 
-  fetch('/api/wiki/index').then(function (r) { return r.ok ? r.json() : []; }).then(function (data) {
+  fetch('/wiki-index.json').then(function (r) { return r.ok ? r.json() : []; }).then(function (data) {
     var pages = Array.isArray(data) ? data : (data && data.pages) || [];
     pages.forEach(function (page) {
       if (!page || !page.pageId) return;

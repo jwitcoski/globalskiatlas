@@ -94,6 +94,8 @@ Resources:
             TableName: !Sub '${DynamoDBTablePrefix}-ResortFacts'
         - DynamoDBCrudPolicy:
             TableName: !Sub '${DynamoDBTablePrefix}-PlayableStats'
+        - S3ReadPolicy:
+            BucketName: globalskiatlas.com
       Events:
         WikiApiRoot:
           Type: HttpApi

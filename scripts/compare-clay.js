@@ -1,4 +1,4 @@
-import { initHeroMontageMap } from "./hero-montage-map.js?v=120";
+import { initHeroMontageMap } from "./hero-montage-map.js?v=122";
 
 const viewers = new Map();
 let catalogPromise = null;

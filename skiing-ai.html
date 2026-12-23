@@ -220,7 +220,7 @@
                             <li><strong>The browser posts the question.</strong> The chat box sends one JSON body, <code>{ query }</code>, to API Gateway in us-east-1 (<code>POST /prod/chat</code>). API Gateway invokes a Lambda. The browser does not hold AWS credentials.</li>
                             <li><strong>Lambda puts the question in context and calls Bedrock.</strong> The function builds a request for Amazon Nova Pro: a fixed ski-assistant instruction, then your message as the user turn. That instruction is the context. It tells the model to answer as a skiing assistant. It does not include resort records, trail counts, or wiki text. Lambda calls Bedrock with an IAM role. Nova Pro returns plain text.</li>
                             <li><strong>The reply comes back as text.</strong> API Gateway returns <code>skiingAnswer</code>. At this point the names are still words. Nova Pro can mention Whistler Blackcomb or a brand like Fischer. It has no page id and no map link.</li>
-                            <li><strong>The page queries Global Ski Atlas.</strong> While you type, the browser has already loaded <code>/api/wiki/index</code>, the same resort index the rest of the site uses. After the answer arrives, the page scans it for resort names. A name that belongs to exactly one resort becomes a link to <code>/wiki/resort.html?page=…</code>. Longer names win, so “Aspen Snowmass” stays one link. Countries, gear brands, and names shared by two resorts stay plain text. That scan is local. It does not call Bedrock again.</li>
+                            <li><strong>The page queries Global Ski Atlas.</strong> While you type, the browser has already loaded <code>/wiki-index.json</code>, the same resort index the rest of the site uses. After the answer arrives, the page scans it for resort names. A name that belongs to exactly one resort becomes a link to <code>/wiki/resort.html?page=…</code>. Longer names win, so “Aspen Snowmass” stays one link. Countries, gear brands, and names shared by two resorts stay plain text. That scan is local. It does not call Bedrock again.</li>
                         </ol>
                         <p class="tw-text-gray-700">Nova Pro on-demand in us-east-1 is $0.80 per million input tokens and $3.20 per million output tokens. A short question plus the ski instruction is a few hundred input tokens. A reply like the one in the chat is a few hundred output tokens. That is roughly two-tenths of a cent, a fraction of a penny, before the atlas lookup, which is a read of an index this site already serves.</p>
                     </div>
@@ -232,7 +232,7 @@
                             <li><span>Lambda</span> ski instruction + your question</li>
                             <li><span>Amazon Bedrock</span> Nova Pro, us-east-1</li>
                             <li><span>skiingAnswer</span> prose, no links yet</li>
-                            <li><span>/api/wiki/index</span> match names, add wiki links</li>
+                            <li><span>/wiki-index.json</span> match names, add wiki links</li>
                         </ol>
                         <p class="tw-mt-4 tw-text-sm tw-text-gray-600">A Bedrock Knowledge Base would retrieve chunks on every question and bill for embeddings and storage around the clock. This page skips that. The model writes. The atlas index, already built for the wiki, supplies the links.</p>
                     </div>
@@ -302,7 +302,7 @@
 
                 function loadPages() {
                     if (!pagesPromise) {
-                        pagesPromise = fetch('/api/wiki/index', { cache: 'no-store' })
+                        pagesPromise = fetch('/wiki-index.json')
                             .then(function(r) { if (!r.ok) throw new Error('index ' + r.status); return r.json(); })
                             .catch(function(err) { pagesPromise = null; throw err; });
                     }

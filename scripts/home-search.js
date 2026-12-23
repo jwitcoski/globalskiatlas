@@ -54,7 +54,7 @@ function matchRows(rows, rawQ) {
 }
 
 async function loadResortRows() {
-  const res = await fetch("/api/wiki/index", { cache: "no-store" });
+  const res = await fetch("/wiki-index.json");
   if (!res.ok) throw new Error(`wiki index ${res.status}`);
   const data = await res.json();
   const pages = Array.isArray(data) ? data : data?.pages || [];
