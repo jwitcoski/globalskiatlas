@@ -15,12 +15,12 @@
     </script>
     <script src="./stay.js" defer></script>
     <script src="./mp-lobby-banner.js" defer></script>
-    <title>Ski Map Game: Fly Over and Ski Real Resorts in 3D (Free) | Global Ski Atlas</title>
-    <meta name="description" content="Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download." />
+    <title>Free 3D Ski Game on Real Resorts | Global Ski Atlas</title>
+    <meta name="description" content="Free 3D ski game and ski map game. Pick from over 3,400 real ski areas, fly over the mountain, then ski its actual trails in your browser. No download." />
     <link rel="shortcut icon" href="/assets/logo.webp?v=2" type="image/x-icon" />
     <link rel="canonical" href="https://globalskiatlas.com/playable/" />
-    <meta property="og:title" content="Ski Map Game: Fly Over and Ski Real Resorts in 3D (Free) | Global Ski Atlas" />
-    <meta property="og:description" content="Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download." />
+    <meta property="og:title" content="Free 3D Ski Game on Real Resorts | Global Ski Atlas" />
+    <meta property="og:description" content="Free 3D ski game and ski map game. Pick from over 3,400 real ski areas, fly over the mountain, then ski its actual trails in your browser. No download." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://globalskiatlas.com/playable/" />
     <meta property="og:image" content="https://globalskiatlas.com/assets/og-banner.png" />
@@ -31,9 +31,9 @@
         {
           "@type": "SoftwareApplication",
           "@id": "https://globalskiatlas.com/playable/#app",
-          "name": "Ski Map Game",
-          "alternateName": "Global Ski Atlas ski game",
-          "description": "Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download.",
+          "name": "Global Ski Atlas Ski Game",
+          "alternateName": ["Ski Map Game", "3D Ski Game"],
+          "description": "Free 3D ski game and ski map game. Pick from over 3,400 real ski areas, fly over the mountain, then ski its actual trails in your browser. No download.",
           "applicationCategory": "GameApplication",
           "operatingSystem": "Web",
           "isAccessibleForFree": true,
@@ -58,7 +58,8 @@
     <style>
       :root { --ink: #23303a; --paper: #fbfaf5; --tab: #7fb0e3; --accent: #f0c24a; }
       * { box-sizing: border-box; }
-      html, body { height: 100%; margin: 0; background: #8ccac4; color: var(--ink); font-family: "Patrick Hand", "Comic Sans MS", cursive; }
+      html, body { margin: 0; background: #8ccac4; color: var(--ink); font-family: "Patrick Hand", "Comic Sans MS", cursive; }
+      #playable-stage { position: relative; height: 100vh; height: 100dvh; }
       #map { position: absolute; inset: 0; }
       .card { position: absolute; z-index: 2; background: var(--paper); border: 3px solid var(--ink); border-radius: 10px; box-shadow: 4px 4px 0 rgba(35, 48, 58, 0.35); }
       .card .tab { position: absolute; left: -3px; top: -16px; background: var(--tab); border: 3px solid var(--ink); border-radius: 8px; padding: 2px 12px; font: 22px "Patrick Hand SC", cursive; letter-spacing: 0.5px; }
@@ -133,6 +134,10 @@
       #playable-support .gsa-ad { min-height: 250px; margin: 0 0 14px; border: 2px solid var(--ink); border-radius: 8px; background: #fff; }
       #playable-support-continue { width: 100%; min-height: 48px; border: 2px solid var(--ink); border-radius: 8px; background: var(--accent); color: var(--ink); font: 800 16px system-ui, Roboto, sans-serif; cursor: pointer; }
       #playable-support button:focus-visible { outline: 3px solid #0f766e; outline-offset: 2px; }
+      #about-ski-game { max-width: 760px; margin: 0 auto; padding: 28px 18px 40px; }
+      #about-ski-game h2 { margin: 0 0 12px; font: 28px "Patrick Hand SC", cursive; }
+      #about-ski-game p { margin: 0 0 12px; font-size: 18px; line-height: 1.4; }
+      #about-ski-game a { color: #1a4d8c; }
       @media (max-width: 640px) {
         #head { top: 12px; left: 10px; width: calc(100% - 20px); max-height: calc(100vh - 24px); overflow: auto; }
         #list { max-height: 28vh; }
@@ -141,11 +146,12 @@
     </style>
   </head>
   <body>
+    <div id="playable-stage">
     <div id="map"></div>
 
-    <section class="card" id="head" aria-label="Ski Map Game">
+    <section class="card" id="head" aria-label="Free 3D Ski Game">
       <div class="tab">Choose a mountain</div>
-      <h1>Ski Map Game</h1>
+      <h1>Free 3D Ski Game</h1>
       <p class="intro">Pick a real ski resort, fly over its 3D diorama, then ski its actual trails in your browser. Free, no download—this is the Global Ski Atlas ski game.</p>
       <button type="button" id="game-feedback-open">Suggest a feature or contact us</button>
       <a id="mp-open" href="https://mp.globalskiatlas.com/">Multiplayer version 0.01<small>Broken but kinda works</small></a>
@@ -189,6 +195,9 @@
       </div>
     </section>
 
+    <p id="credit"></p>
+    </div>
+
     <dialog id="game-feedback" aria-labelledby="game-feedback-title">
       <button type="button" id="game-feedback-close" aria-label="Close feedback form">×</button>
       <h2 id="game-feedback-title">Help shape the ski game</h2>
@@ -226,7 +235,13 @@
       <button type="button" id="playable-support-continue">Continue exploring</button>
     </dialog>
 
-    <p id="credit"></p>
+    <section id="about-ski-game">
+      <h2>About this ski game</h2>
+      <p>This free browser ski game is a ski map game built on real mountains. Use the resort picker to choose from over 3,400 playable ski areas. After you pick a hill, fly over its 3D diorama, then ski its actual trails in the browser. There is no download.</p>
+      <p>Terrain in each scene comes from elevation data. Trails and lifts come from OpenStreetMap. Global Ski Atlas turns that mapped geometry into the playable mountain, so a trail or lift missing from the source data is missing in the game as well.</p>
+      <p>On the diorama, drag to spin, scroll to zoom, and use WASD to fly. Q and E move down and up, and Shift flies faster. Click a run, lift, station, or lodge to go there. Then open Ride it to ski or snowboard the same mountain. A and D carve, W tucks for speed or pushes along on the flat, and S skids to scrub speed. Hold and release Space to ollie. E boards a lift at its station, and can also take the pickup or the snowmobile. F switches between riding and walking. On a phone, on-screen buttons cover the same ride controls. R returns you to the top.</p>
+      <p>For resort write-ups, open the <a href="/wiki/browse.html">wiki</a>. For how the atlas treats maps, data, and this ski game, read the <a href="/faq.html">FAQ</a>.</p>
+    </section>
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
     <script>
